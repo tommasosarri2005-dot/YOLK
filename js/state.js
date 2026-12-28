@@ -47,6 +47,15 @@ function readDiet(diet) {
   return isValid && details.start <= details.end ? { ...details, weeks } : null;
 }
 
+/** Un'impostazione rovinata torna al valore di partenza, le altre restano. */
+function readSettings(settings) {
+  const defaults = createEmptyState().settings;
+  const kindOf = (value) =>
+    Array.isArray(value) ? 'array' : value === null ? 'null' : typeof value;
+  const isValid = ([key, value]) => !(key in defaults) || kindOf(value) === kindOf(defaults[key]);
+  return { ...defaults, ...Object.fromEntries(Object.entries(settings).filter(isValid)) };
+}
+
 /** Tiene solo le voci fatte come devono essere. */
 const keepValid = (record, isValid) =>
   Object.fromEntries(Object.entries(record).filter(([, value]) => isValid(value)));
@@ -77,7 +86,7 @@ function withDefaults(saved) {
   }
   state.diet = readDiet(state.diet);
   state.previousDiet = readDiet(state.previousDiet);
-  state.settings = { ...createEmptyState().settings, ...state.settings };
+  state.settings = readSettings(state.settings);
   return state;
 }
 

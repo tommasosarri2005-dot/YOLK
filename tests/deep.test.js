@@ -549,3 +549,12 @@ test('togliere e rimettere la spunta dopo un conto a mano funziona', () => {
   shopping.toggleBought(MONDAY, row(MONDAY, 'chicken'));
   assert.ok(shopping.isBought(row(MONDAY, 'chicken')));
 });
+
+test('un’impostazione rovinata torna a quella di partenza, le altre restano', () => {
+  store.replaceState({
+    ...store.state,
+    settings: { times: null, aisles: 'x', shopDay: '5', prepHour: 17, hidesBought: true },
+  });
+  const { times, aisles, shopDay, prepHour, hidesBought } = store.state.settings;
+  assert.deepEqual([times, aisles, shopDay, prepHour, hidesBought], [{}, [], 0, 17, true]);
+});

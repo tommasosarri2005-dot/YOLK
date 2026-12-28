@@ -13,6 +13,7 @@
  * - `frozen`    è già surgelato: va spostato in frigo la sera prima (se `thaw`)
  * - `yield`     parte che resta dopo la pulizia (0.59 = se ne butta il 41%)
  * - `pieceGrams` peso di un pezzo, indicativo: serve per leggere "1 zucchina" o "3 noci"
+ * - `measures`  peso indicativo di una fetta, una tazza…
  * - `group`     alimenti simili, scambiabili a parità di peso
  * - `keep`      come conservarlo; `cook` come cuocerlo
  *
@@ -92,6 +93,7 @@ const coldCut = (fields) => ({
   lasts: 6,
   fridge: 6,
   opened: 3,
+  measures: { fetta: 15 },
   group: 'affettati magri',
   keep: 'Prendilo in vaschetta sigillata, non al banco: si apre solo quando serve.',
   ...fields,
@@ -294,6 +296,7 @@ export const FOODS = {
     name: 'Pane integrale',
     short: 'pane',
     aliases: ['pane integrale', 'pane', 'pane di segale'],
+    measures: { fetta: 40 },
     aisle: 'bakery',
     unit: 'g',
     lasts: 30,
@@ -305,6 +308,7 @@ export const FOODS = {
   loafBread: {
     name: 'Pan bauletto integrale',
     short: 'pan bauletto',
+    measures: { fetta: 25 },
     aliases: [
       'pan bauletto integrale',
       'pan bauletto',
@@ -428,6 +432,7 @@ export const FOODS = {
     name: 'Albume',
     short: 'albume',
     aliases: ['albume', 'albumi', 'albume d’uovo'],
+    pieceGrams: 35,
     unit: 'ml',
     packs: [pack(500, 'brik', 'brik', '500 ml')],
     opened: 3,
@@ -454,6 +459,7 @@ export const FOODS = {
     short: 'latte',
     aliases: ['latte scremato', 'latte parzialmente scremato', 'latte'],
     unit: 'ml',
+    measures: { tazza: 200, bicchiere: 200 },
     packs: [pack(1000, 'litro', 'litri', '')],
   }),
   ricotta: dairy({

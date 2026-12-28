@@ -1,5 +1,5 @@
 /** Le date sono salvate come testo "AAAA-MM-GG", nel fuso orario del telefono. */
-import { DAY_MS, DAY_STARTS_AT_HOUR, HOUR_MS } from '../config.js';
+import { DAY_MS, DAY_STARTS_AT_HOUR } from '../config.js';
 
 export const MONTHS = [
   'gennaio',
@@ -44,7 +44,12 @@ export const isDateKey = (text) =>
   /^\d{4}-\d{2}-\d{2}$/.test(text) && toDateKey(parseDateKey(text)) === text;
 
 /** Il giorno di oggi per la dieta: fino alle 4 del mattino è ancora ieri. */
-export const today = () => toDateKey(Date.now() - DAY_STARTS_AT_HOUR * HOUR_MS);
+export function today() {
+  // Si toglie un giorno e non quattro ore: nelle notti del cambio dell'ora non sarebbe lo stesso.
+  const now = new Date(Date.now());
+  if (now.getHours() < DAY_STARTS_AT_HOUR) now.setDate(now.getDate() - 1);
+  return toDateKey(now);
+}
 
 /** Ora della giornata in corso con i decimali: le 00:30 sono le 24.5 del giorno prima. */
 export function currentHour() {

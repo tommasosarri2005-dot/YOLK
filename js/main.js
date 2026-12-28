@@ -1,6 +1,9 @@
 /** Punto di partenza: collega le schermate e disegna. */
 import { registerServiceWorker } from './device/service-worker.js';
-import { onSaveError, save } from './state.js';
+import { MINUTE_MS } from './config.js';
+import { currentSlot } from './domain/meals.js';
+import { onSaveError, save, state } from './state.js';
+import { today } from './utils/dates.js';
 import { registerViews, render } from './ui/router.js';
 import { isSheetOpen } from './ui/sheet.js';
 import { toast } from './ui/toast.js';
@@ -13,11 +16,18 @@ import { weekView } from './views/week.js';
 const isTyping = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
 const isBusy = () => isSheetOpen() || isTyping();
 
-/** Riaprendo l'app cambiano il pasto di adesso e, dopo le 4, il giorno. */
-function refreshOnReturn() {
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && !isBusy()) render();
-  });
+/** Il pasto di adesso cambia con l'ora e il giorno alle 4, anche se l'app resta aperta. */
+function followClock() {
+  const readMoment = () => `${today()} ${state.diet ? currentSlot() : ''}`;
+  let shown = readMoment();
+  const refresh = () => {
+    if (document.hidden || isBusy()) return;
+    const moment = readMoment();
+    if (moment !== shown) render();
+    shown = moment;
+  };
+  document.addEventListener('visibilitychange', refresh);
+  setInterval(refresh, MINUTE_MS);
 }
 
 /** Chiede al browser di non cancellare i dati quando gli serve spazio. */
@@ -31,5 +41,5 @@ save();
 protectStorage();
 registerViews({ home: homeView, week: weekView, shopping: shoppingView, diet: dietView });
 render();
-refreshOnReturn();
+followClock();
 registerServiceWorker(() => !isBusy());

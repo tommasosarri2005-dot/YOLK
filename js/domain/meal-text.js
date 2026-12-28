@@ -12,12 +12,14 @@ import { createFood, dietName, getFood, matchFood } from './foods.js';
 const LABEL =
   /^((?:pre|post)[\s-]*(?:palestra|allenamento|workout)|ore\s*\d{1,2}[:.]\d{2})\s*:\s*/i;
 const HOUR_LABEL = /^ore/i;
+/** "Insalatona: 100 g tonno…", il nome del piatto davanti agli ingredienti. */
+const DISH_TITLE = /^([^\d:+]{3,30}):\s+(?=\d+\s*\p{L}*\s+\p{L})/u;
 const QUANTITY =
   /^(?:(.*?)\s+con\s+)?(\d+(?:[.,]\d+)?|un[oa]?)\s*(kg|grammi|gr|g|ml|cl|litri|litro|l|cucchiaini?o?|cucchiai?o?)?\.?\s+(?:di\s+)?(.+)$/i;
 /** "petto di pollo 200 g", con la quantità in fondo. */
 const LAST_QUANTITY =
   /^(\D.*?)[\s:(]+(\d+(?:[.,]\d+)?)\s*(kg|grammi|gr|g|ml|cl|litri|litro|l)\.?\)?$/i;
-const WITHOUT_QUANTITY = /\b(a piacere|a volonta|quanto basta|q\s*b|liber[oa])\b/g;
+const WITHOUT_QUANTITY = /\b(a piacere|a volonta|quanto basta|q\.?\s*b|liber[oa])\b\.?/g;
 const UNITS = {
   kg: ['g', 1000],
   g: ['g', 1],
@@ -54,7 +56,28 @@ function splitParts(text) {
       parts[parts.length - 1] += char;
     }
   }
-  return parts.map((part) => part.trim()).filter(Boolean);
+  return parts
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .flatMap(splitWords);
+}
+
+const STARTS_WITH_QUANTITY = /^(?:\d|½|mezz[oa]\s|un[oa]?\s)/i;
+
+/**
+ * "150 g yogurt con 30 g avena", "100 g tonno e insalata": si divide solo se quello che segue è
+ * di sicuro un altro alimento, così "patate al sale e pepe" resta intero.
+ */
+function splitWords(part) {
+  if (!STARTS_WITH_QUANTITY.test(part)) return [part];
+  const [first, ...others] = part.split(/\s+con\s+(?=\d)/);
+  if (others.length) return [first, ...others].flatMap(splitWords);
+  if (part.includes('(')) return [part];
+  const pieces = part.split(/,\s+|\s+e\s+/);
+  const areFoods = pieces
+    .slice(1)
+    .every((piece) => STARTS_WITH_QUANTITY.test(piece) || parseFreeAmount(piece));
+  return areFoods ? pieces : [part];
 }
 
 /** "mela (180 g)" -> { name: "mela", grams: 180 } */
@@ -77,11 +100,33 @@ function convertAmount(food, count, unit, grams) {
   return { amount: grams ?? (food.pieceGrams ? food.pieceGrams * count : null) };
 }
 
+/** "fette" e "fetta", "vasetti" e "vasetto": si confronta la parola senza l'ultima lettera. */
+const isSameWord = (first, second) => first.slice(0, -1) === second.slice(0, -1);
+
+/** Quanto pesa una fetta, una tazza o una confezione di quell'alimento; `null` se non si sa. */
+function measureAmount(food, word) {
+  const [, amount] =
+    Object.entries(food.measures || {}).find(([name]) => isSameWord(name, word)) || [];
+  return amount ?? food.packs?.find(({ one }) => isSameWord(one, word))?.amount ?? null;
+}
+
+/** "2 fette di" pane integrale -> 80 g */
+function readMeasure(match, count, unit, grams) {
+  const [, word] = match.rest.match(/^(\p{L}+)\s+d[i’'e]\S*$/u) || [];
+  const food = getFood(match.id);
+  if (!word || unit || food.unit === 'pz') return null;
+  const amount = grams ?? measureAmount(food, word.toLowerCase()) * count;
+  return amount ? { food: match.id, amount } : null;
+}
+
 function createItem(match, count, unit, grams) {
+  const measured = readMeasure(match, count, unit, grams);
+  if (measured) return measured;
   const food = getFood(match.id);
   const converted = convertAmount(food, count, unit, grams);
   const item = { food: match.id, amount: converted.amount };
-  if (match.rest) item.how = match.rest;
+  const how = match.rest.replace(/^d[i’']\s*|\s+d[i’']$/i, '');
+  if (how) item.how = how;
   const usual = food.pieceGrams ? food.pieceGrams * converted.amount : null;
   if (converted.grams && converted.grams !== usual) item.grams = converted.grams;
   return item;
@@ -98,9 +143,10 @@ function readItem(text, countText, unitText) {
     : { name, unit: unit || 'pz', amount: count };
 }
 
-/** "½", "mezza" -> 0,5; "2-3 noci" -> 3; "n. 2 uova" -> 2 */
+/** "½", "mezza" -> 0,5; "2-3 noci" -> 3; "n. 2 uova" -> 2; "1.200 g" -> 1200 */
 const simplifyNumbers = (text) =>
   text
+    .replace(/^(\d{1,3})\.(\d{3})(?=\s*(?:g|gr|grammi|ml)\b)/i, '$1$2')
     .replace(/½|\b1\/2\b|\bmezz[oa]\b/gi, '0,5')
     .replace(/^(\d+)\s*[-–]\s*(\d+)/, '$2')
     .replace(/^n[.°]\s*(?=\d)/i, '');
@@ -125,7 +171,9 @@ export function parseMeal(source) {
   const text = source.replace(/\s+/g, ' ').trim();
   if (!text || /^[-–—]+$/.test(text)) return null;
   const [labelText = '', label] = text.match(LABEL) || [];
-  const parts = splitParts(text.slice(labelText.length));
+  const content = text.slice(labelText.length);
+  const [title = '', titleDish] = content.match(DISH_TITLE) || [];
+  const parts = splitParts(content.slice(title.length));
   const parsed = parts.map((part) => parseQuantity(part) || parseFreeAmount(part));
   if (!parsed.some(Boolean)) {
     return { kind: /sgarro|liber[oa]/i.test(text) ? 'free' : 'note', text, items: [] };
@@ -133,7 +181,7 @@ export function parseMeal(source) {
   const items = parsed.map(
     (part, index) => part?.item || { name: parts[index], unit: 'pz', amount: null },
   );
-  const dish = parsed.find((part) => part?.dish)?.dish;
+  const dish = titleDish || parsed.find((part) => part?.dish)?.dish;
   const isUseful = label && !HOUR_LABEL.test(label);
   return { ...(isUseful && { label }), ...(dish && { dish }), items };
 }

@@ -30,6 +30,17 @@ test('la giornata cambia alle 4 del mattino', () => {
   assert.equal(dates.today(), '2027-01-12');
 });
 
+test('la giornata cambia alle 4 anche nelle notti del cambio dell’ora', () => {
+  const day = (time) => {
+    setNow(time);
+    return dates.today();
+  };
+  assert.equal(day('2027-03-28T03:30'), '2027-03-27');
+  assert.equal(day('2027-03-28T04:30'), '2027-03-28');
+  assert.equal(day('2027-10-31T03:30'), '2027-10-30');
+  assert.equal(day('2027-01-01T00:30'), '2026-12-31');
+});
+
 test('settimane, giorni e fasi della dieta', () => {
   assert.deepEqual(calendar.dietWeeks(), ['2027-01-04', '2027-01-11', '2027-01-18']);
   assert.equal(calendar.weekDietDates('2027-01-04').length, 5);

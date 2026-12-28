@@ -4,6 +4,10 @@ import { save, state } from '../state.js';
 import { formatNumber } from '../utils/numbers.js';
 import { normalizeText } from '../utils/text.js';
 
+/** Parole che indicano un altro prodotto: "patate dolci", "hamburger vegetale", "latte di soia". */
+const OTHER_FOOD =
+  /^(?:vegetal[ei]|vegan[oaie]|soia|dolc[ei]|secch[ie]|venere|farina|latte|cocco)$/i;
+
 const CUSTOM_PREFIX = 'x-';
 
 /** Un alimento sconosciuto si compra a peso ogni settimana, finché l'utente non dice altro. */
@@ -73,6 +77,7 @@ export function matchFood(text) {
   const isAligned = original.length === words.length;
   const source = isAligned ? original : words;
   const rest = [...source.slice(0, best.start), ...source.slice(best.start + best.length)];
+  if (rest.some((word) => OTHER_FOOD.test(word))) return null;
   return { id: best.id, rest: rest.join(' ') };
 }
 

@@ -72,8 +72,8 @@ test('capisce mezze porzioni, intervalli e cucchiai', () => {
       { food: 'honey', amount: 10 },
     ],
   );
-  assert.deepEqual(unweighedNames(parseMeal('1 fetta di pane integrale + insalata a piacere')), [
-    'pane integrale',
+  assert.deepEqual(unweighedNames(parseMeal('1 manciata di insalata + pomodori a piacere')), [
+    'insalata',
   ]);
 });
 
@@ -183,4 +183,63 @@ Cena -
 test('l’esempio mostrato nell’app si legge tutto', () => {
   const { unknown, mealCount } = parseDiet(EXAMPLE_DIET);
   assert.deepEqual([unknown, mealCount], [[], 7]);
+});
+
+test('non perde ingredienti uniti da "con", "e" o virgole', () => {
+  const foods = (text) => items(text).map(({ food, name }) => food || name);
+  assert.deepEqual(foods('150 g yogurt greco 0% con 30 g avena'), ['greekYogurt', 'oats']);
+  assert.deepEqual(foods('80 g pasta con 100 g tonno e insalata'), ['pasta', 'tuna', 'salad']);
+  assert.deepEqual(foods('un uovo e una mela'), ['eggs', 'apple']);
+  const salad = 'Insalatona: 100 g tonno, 50 g pane, pomodorini q.b.';
+  assert.equal(parseMeal(salad).dish, 'Insalatona');
+  assert.deepEqual(foods(salad), ['tuna', 'wholeBread', 'tomatoes']);
+});
+
+test('fette, vasetti e migliaia diventano peso', () => {
+  assert.deepEqual(
+    items('2 fette di pane integrale + 1 vasetto di yogurt + 3 albumi + 1.200 g patate'),
+    [
+      { food: 'wholeBread', amount: 80 },
+      { food: 'greekYogurt', amount: 170 },
+      { food: 'eggWhites', amount: 105 },
+      { food: 'potatoes', amount: 1200 },
+    ],
+  );
+});
+
+test('un prodotto diverso non si scambia per quello simile', () => {
+  for (const name of ['hamburger vegetale', 'patate dolci', 'latte di soia', 'riso venere']) {
+    assert.deepEqual(unknownNames(parseMeal(`100 g ${name}`)), [name]);
+  }
+});
+
+test('più giorni insieme, abbreviazioni, due spuntini e righe di riepilogo', () => {
+  const { diet } = parseDiet(`Ecco la dieta:
+CUT
+Dal 4 gennaio 2027 al 04/02/27
+Tutti i giorni
+Colazione: 2 uova
+Martedì e giovedì
+Pranzo 90 g riso
+Dal venerdì alla domenica
+Cena
+1 mela
+LUN
+Spuntino: 1 mela
+Pranzo: 90 g pasta
+Spuntino: 1 pera
+Totale: 1.800 kcal`);
+  const slots = diet.week.map(({ meals }) => Object.keys(meals).join(' '));
+  assert.deepEqual([diet.name, diet.start, diet.end], ['CUT', '2027-01-04', '2027-02-04']);
+  assert.deepEqual(slots, [
+    'breakfast morning lunch snack',
+    'breakfast lunch',
+    'breakfast',
+    'breakfast lunch',
+    'breakfast dinner',
+    'breakfast dinner',
+    'breakfast dinner',
+  ]);
+  assert.equal(diet.week[0].kcal, 1800);
+  assert.equal(diet.week[0].meals.snack.items.length, 1);
 });

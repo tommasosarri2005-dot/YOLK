@@ -9,26 +9,58 @@
  *   Pranzo: …
  */
 import { SLOTS } from '../data/slots.js';
-import { isDateKey, WEEKDAYS } from '../utils/dates.js';
+import { isDateKey, MONTHS, WEEKDAYS } from '../utils/dates.js';
 import { formatNumber, parseNumber } from '../utils/numbers.js';
 import { normalizeText } from '../utils/text.js';
 import { mealToText, parseMeal, resolveMeal, unknownNames, unweighedNames } from './meal-text.js';
 
+const PLAIN_DAYS = WEEKDAYS.map(normalizeText);
+const DAY = PLAIN_DAYS.join('|');
+/** "Lunedì", "Martedì e giovedì", "Dal lunedì al venerdì", "Giorno 1 - Lunedì", "Tutti i giorni" */
 const DAY_LINE = new RegExp(
-  `^(${WEEKDAYS.map(normalizeText).join('|')}|tutti i giorni|ogni giorno)\\b[\\s:.–-]*(.*)$`,
+  `^((?:giorno \\d+\\s*[-:.–]?\\s*)?(?:tutti i giorni|ogni giorno|d[ae]l? (?:${DAY}) al?l?a? (?:${DAY})|(?:${DAY})(?:\\s*(?:,|/|\\+| e )\\s*(?:${DAY}))*))\\b[\\s:.–-]*(.*)$`,
 );
-const DATE = '(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4})';
+const SHORT_DAY = new RegExp(
+  `^(${PLAIN_DAYS.map((name) => name.slice(0, 3)).join('|')})\\.?\\s*:?$`,
+);
+const PLAIN_MONTHS = MONTHS.map(normalizeText);
+const DATE = `(\\d{1,2})(?:[/.-]| )(\\d{1,2}|${PLAIN_MONTHS.join('|')})(?:[/.-]| )(\\d{4}|\\d{2})\\b`;
 const DATES_LINE = new RegExp(`${DATE}\\D+${DATE}`);
+/** Righe di riepilogo che non sono cibo. */
+const SUMMARY_LINE = /^(?:tot(?:ale)?|note?|nb|n\.b|kcal|calorie|proteine|macro)\b|^[\d.]+\s*kcal/i;
 
-const createDay = () => ({ training: '', kcal: null, protein: null, meals: {} });
-
-/** "Pranzo (ore 13): …" oppure "Pranzo - …" */
-function parseSlotLine(line) {
-  const [, name, text] = line.match(/^([^:+]{3,40}?)\s*[:–-](?:\s+(.*))?$/) || [];
-  if (!name) return null;
+const findSlot = (name) => {
   const plainName = normalizeText(name.replace(/\(.*?\)/g, '')).trim();
-  const slot = SLOTS.find(({ aliases }) => aliases.includes(plainName));
-  return slot ? { slot: slot.id, text: text || '' } : null;
+  return SLOTS.find(({ aliases }) => aliases.includes(plainName))?.id;
+};
+
+/** "Pranzo (ore 13): …", "Pranzo - …", "Pranzo 90 g riso" oppure "Pranzo" da solo. */
+function parseSlotLine(line) {
+  const [, name, text = ''] =
+    line.match(/^([^:+]{3,40}?)\s*[:–-](?:\s+(.*))?$/) ||
+    line.match(/^(\D{3,40}?)(?:\s+(\d.*))?$/) ||
+    [];
+  const slot = name && findSlot(name);
+  return slot ? { slot, text } : null;
+}
+
+/** I giorni nominati in una riga, da 0 (lunedì); tutti e sette per "tutti i giorni". */
+function readWeekdays(text) {
+  const named = [...text.matchAll(new RegExp(DAY, 'g'))].map(([name]) => PLAIN_DAYS.indexOf(name));
+  if (!named.length) return PLAIN_DAYS.map((_, index) => index);
+  if (!/^(?:giorno \d+\W*)?d[ae]l? /.test(text)) return named;
+  const [first, last] = named;
+  return PLAIN_DAYS.map((_, index) => (first + index) % 7).slice(0, ((last - first + 7) % 7) + 1);
+}
+
+function parseDayLine(line) {
+  const plain = normalizeText(line);
+  const [, short] = plain.match(SHORT_DAY) || [];
+  if (short) {
+    return { weekdays: [PLAIN_DAYS.findIndex((name) => name.startsWith(short))], details: '' };
+  }
+  const [, days] = plain.match(DAY_LINE) || [];
+  return days ? { weekdays: readWeekdays(days), details: line.slice(days.length) } : null;
 }
 
 /** Numero scritto con o senza il punto delle migliaia: "1.770" e "1770". */
@@ -43,12 +75,18 @@ function parseDayDetails(text) {
 }
 
 function parseDates(line) {
-  const match = line.match(DATES_LINE);
+  const match = normalizeText(line).match(DATES_LINE);
   if (!match) return null;
-  const [day1, month1, year1, day2, month2, year2] = match.slice(1);
-  const start = [year1, month1.padStart(2, '0'), day1.padStart(2, '0')].join('-');
-  const end = [year2, month2.padStart(2, '0'), day2.padStart(2, '0')].join('-');
+  const start = toDateText(match.slice(1, 4));
+  const end = toDateText(match.slice(4, 7));
   return isDateKey(start) && isDateKey(end) && start <= end ? { start, end } : null;
+}
+
+/** ["4", "gennaio", "27"] -> "2027-01-04" */
+function toDateText([day, month, year]) {
+  const number = PLAIN_MONTHS.indexOf(month) + 1 || Number(month);
+  const pad = (value) => String(value).padStart(2, '0');
+  return `${year.length === 2 ? `20${year}` : year}-${pad(number)}-${pad(day)}`;
 }
 
 const BULLET = /^[-–•*]\s+/;
@@ -70,40 +108,63 @@ function continueMeal(text, line) {
   return `${text}${isNewFood && !isOpen ? ' + ' : ' '}${line.replace(BULLET, '')}`.trim();
 }
 
-/** Assegna ogni riga al giorno e al pasto giusti. */
+/**
+ * Scrive un pasto nella giornata. Se la dieta ha due spuntini con lo stesso nome, il primo è quello
+ * del mattino; negli altri casi le due righe si uniscono, così non si perde niente.
+ */
+function addSlot(slots, slot, text) {
+  if (slot === 'snack' && slots.snack && !slots.morning) {
+    slots.morning = slots.snack;
+    slots.snack = text;
+  } else {
+    slots[slot] = [slots[slot], text].filter(Boolean).join(' + ');
+  }
+}
+
+/** Divide il testo in blocchi, uno per ogni riga con uno o più giorni. */
 function readLines(text) {
-  const result = { name: '', dates: null, days: new Map(), shared: null };
-  let day = null;
+  const result = { name: '', dates: null, blocks: [] };
+  let block = null;
   let slot = null;
   for (const line of text.split(/\r?\n/).map(cleanLine).filter(Boolean)) {
     const plainLine = line.replace(BULLET, '');
-    const dayMatch = normalizeText(plainLine).match(DAY_LINE);
-    const slotMatch = parseSlotLine(plainLine);
-    if (dayMatch) {
-      day = { details: plainLine.slice(dayMatch[1].length), slots: {} };
+    const dayLine = parseDayLine(plainLine);
+    const slotLine = block && parseSlotLine(plainLine);
+    if (dayLine) {
+      block = { ...dayLine, slots: {} };
       slot = null;
-      const index = WEEKDAYS.findIndex((name) => normalizeText(name) === dayMatch[1]);
-      if (index < 0) result.shared = day;
-      else result.days.set(index, day);
-    } else if (slotMatch && day) {
-      slot = slotMatch.slot;
-      day.slots[slot] = slotMatch.text;
+      result.blocks.push(block);
+    } else if (slotLine) {
+      slot = slotLine.slot;
+      addSlot(block.slots, slot, slotLine.text);
+    } else if (block && SUMMARY_LINE.test(plainLine)) {
+      block.details += ` ${plainLine}`;
+      slot = null;
     } else if (slot) {
-      day.slots[slot] = continueMeal(day.slots[slot], line);
-    } else if (!day && parseDates(line)) {
+      block.slots[slot] = continueMeal(block.slots[slot], line);
+    } else if (!block && parseDates(line)) {
       result.dates = parseDates(line);
-    } else if (!day && !result.name) {
+    } else if (!block && !result.name && !line.endsWith(':')) {
       result.name = line;
     }
   }
   return result;
 }
 
+/** Un giorno nominato in più blocchi li somma: "tutti i giorni" e poi le sue differenze. */
+function linesOfDay(blocks, weekday) {
+  const own = blocks.filter(({ weekdays }) => weekdays.includes(weekday));
+  return {
+    details: own.map(({ details }) => details).join(' '),
+    slots: Object.assign({}, ...own.map(({ slots }) => slots)),
+  };
+}
+
 function createDayFrom(lines) {
-  const day = { ...createDay(), ...parseDayDetails(lines.details) };
-  for (const [slot, text] of Object.entries(lines.slots)) {
-    const meal = parseMeal(text);
-    if (meal) day.meals[slot] = meal;
+  const day = { ...parseDayDetails(lines.details), meals: {} };
+  for (const { id } of SLOTS) {
+    const meal = parseMeal(lines.slots[id] || '');
+    if (meal) day.meals[id] = meal;
   }
   return day;
 }
@@ -113,11 +174,8 @@ function createDayFrom(lines) {
  *   `diet.start` e `diet.end` mancano se nel testo non ci sono date.
  */
 export function parseDiet(text) {
-  const { name, dates, days, shared } = readLines(text);
-  const week = WEEKDAYS.map((_, index) => {
-    const lines = days.get(index) || shared;
-    return lines ? createDayFrom(lines) : createDay();
-  });
+  const { name, dates, blocks } = readLines(text);
+  const week = WEEKDAYS.map((_, index) => createDayFrom(linesOfDay(blocks, index)));
   const meals = week.flatMap((day) => Object.values(day.meals));
   return {
     diet: { name: name.slice(0, 60) || 'La mia dieta', ...dates, week },

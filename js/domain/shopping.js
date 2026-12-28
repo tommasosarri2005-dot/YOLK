@@ -1,40 +1,13 @@
-/**
- * La lista della spesa di ogni settimana.
- *
- * Tutta la dieta viene percorsa dalla prima settimana all'ultima, come una dispensa vera: quello
- * che si compra entra in casa con una scadenza, i pasti lo consumano in ordine di data e quello che
- * avanza resta per dopo. Così la pasta comprata la prima settimana non torna in lista finché non è
- * finita, mentre l'insalata si ricompra ogni volta.
- */
+/** La lista della spesa di ogni settimana, ricavata dai pasti e da quello che c'è già in casa. */
 import { save, state } from '../state.js';
-import { addDays, today } from '../utils/dates.js';
-import { sum, tidy } from '../utils/numbers.js';
-import { createId } from '../utils/objects.js';
-import { dietWeeks, shoppingDate, weekDietDates } from './calendar.js';
+import { mondayOf } from '../utils/dates.js';
+import { tidy } from '../utils/numbers.js';
+import { createId, setEntry } from '../utils/objects.js';
+import { dietWeeks } from './calendar.js';
 import { getFood } from './foods.js';
-import { mealsOf } from './meals.js';
-import { planPurchase, purchaseShort } from './packs.js';
-
-/** Sotto questa quantità quello che resta non conta: sono gli arrotondamenti. */
-const CRUMBS = 0.05;
-
-/* ---------- Quanto serve ---------- */
-
-/** Gli alimenti di una settimana: `Map id -> [{ date, slot, amount, how }]`, in ordine di data. */
-export function weekNeeds(monday) {
-  const needs = new Map();
-  for (const date of weekDietDates(monday)) {
-    for (const { slot, meal } of mealsOf(date)) {
-      for (const { food, amount, how } of meal.items) {
-        if (!needs.has(food)) needs.set(food, []);
-        needs.get(food).push({ date, slot, amount, how });
-      }
-    }
-  }
-  return needs;
-}
-
-const totalOf = (uses) => tidy(sum(uses, ({ amount }) => amount || 0));
+import { planPurchase, purchaseShort, toNet } from './packs.js';
+import { purchaseCost } from './prices.js';
+import { simulateWeek, totalOf, weekNeeds } from './stock.js';
 
 /** Gli alimenti di tutta la dieta con la quantità totale, dal nome. */
 export function dietFoods() {
@@ -47,76 +20,7 @@ export function dietFoods() {
     .sort((a, b) => a.food.name.localeCompare(b.food.name, 'it'));
 }
 
-/* ---------- La dispensa ---------- */
-
-/** Toglie dalla dispensa quello che serve. @returns quanto manca */
-function consume(lots, uses) {
-  let missing = 0;
-  for (const { date, amount } of uses) {
-    let needed = amount || 0;
-    for (const lot of lots) {
-      if (needed <= 0) break;
-      if (lot.expires < date) continue;
-      const taken = Math.min(lot.amount, needed);
-      lot.amount = tidy(lot.amount - taken);
-      needed = tidy(needed - taken);
-    }
-    missing += needed;
-  }
-  return tidy(missing);
-}
-
-const copyLots = (lots) => lots.map((lot) => ({ ...lot }));
-const available = (lots, date) =>
-  tidy(
-    sum(
-      lots.filter((lot) => lot.expires >= date),
-      (lot) => lot.amount,
-    ),
-  );
-
-/** Quello che si compra basta sempre almeno per la settimana per cui è stato comprato. */
-function createLot(food, amount, monday) {
-  const expires = addDays(shoppingDate(monday), food.lasts);
-  const sunday = addDays(monday, 6);
-  return { amount, expires: expires > sunday ? expires : sunday };
-}
-
-/**
- * In una settimana passata le voci non spuntate non sono state comprate, ma solo se la lista è
- * stata usata: chi non l'ha mai aperta avrà fatto la spesa lo stesso.
- */
-const isSkipped = (monday) =>
-  addDays(monday, 6) < today() && Object.keys(state.bought[monday] || {}).length > 0;
-
-function simulateWeek(food, uses, lots, monday) {
-  const manual = state.stock[food.id];
-  if (manual?.monday === monday) lots.splice(0, Infinity, createLot(food, manual.amount, monday));
-  const need = totalOf(uses);
-  const atHome = Math.min(need, available(lots, monday));
-  const bought = state.bought[monday]?.[food.id]?.amount || 0;
-  if (bought) lots.push(createLot(food, bought, monday));
-
-  const missing = consume(copyLots(lots), uses);
-  const purchase = missing > CRUMBS ? planPurchase(food, missing) : null;
-  if (purchase && !isSkipped(monday)) lots.push(createLot(food, purchase.net, monday));
-  consume(lots, uses);
-  const nextMonday = addDays(monday, 7);
-  const kept = lots.filter((lot) => lot.amount > CRUMBS && lot.expires >= nextMonday);
-  const wasted = tidy(available(lots, monday) - sum(kept, (lot) => lot.amount));
-  lots.splice(0, Infinity, ...kept);
-  return {
-    food,
-    uses,
-    need,
-    atHome,
-    bought,
-    missing,
-    purchase,
-    left: available(lots, nextMonday),
-    wasted,
-  };
-}
+/* ---------- Le liste ---------- */
 
 /** Quante settimane dura un acquisto: fino alla prima in cui lo stesso alimento va ricomprato. */
 function addDuration(rows, index) {
@@ -129,22 +33,26 @@ function addDuration(rows, index) {
   row.lastsWeeks = next < 0 ? lastUse - index + 1 : next + 1;
 }
 
+const boughtIds = (monday) => Object.keys(state.bought[monday] || {});
+
 /**
  * Le liste di tutte le settimane.
  * @returns {Map<string, Array>} lunedì -> righe; ogni riga dice quanto serve (`need`), quanto c'è
- *   già (`atHome`), cosa è stato comprato (`bought`) e cosa manca ancora (`purchase`)
+ *   già (`atHome`), cosa è stato comprato (`bought`, `cost`) e cosa manca ancora (`purchase`)
  */
 export function shoppingLists() {
   const weeks = dietWeeks();
   const needs = weeks.map(weekNeeds);
   const lists = new Map(weeks.map((monday) => [monday, []]));
-  const ids = new Set(needs.flatMap((week) => [...week.keys()]));
+  // Anche quello comprato e poi non più usato, perché si è cambiato pasto, resta in lista.
+  const ids = new Set([...needs.flatMap((week) => [...week.keys()]), ...weeks.flatMap(boughtIds)]);
   for (const id of ids) {
     const food = getFood(id);
     const lots = [];
     const rows = weeks.map((monday, index) => {
       const row = simulateWeek(food, needs[index].get(id) || [], lots, monday);
-      return row.uses.length || row.bought ? row : null;
+      const { cost = null } = state.bought[monday]?.[id] || {};
+      return row.uses.length || row.bought ? { ...row, cost } : null;
     });
     rows.forEach((row, index) => {
       if (!row) return;
@@ -166,23 +74,56 @@ export const isAtHome = (row) => !isToBuy(row) && !row.bought;
 
 /* ---------- Spuntare ---------- */
 
+function setBought(monday, foodId, record) {
+  const week = { ...state.bought[monday] };
+  setEntry(week, foodId, record);
+  setEntry(state.bought, monday, week);
+  // Se si toglie una spunta, il conto a mano non deve più ricordarsi di quell'acquisto.
+  const count = state.counts[foodId];
+  if (count && mondayOf(count.date) === monday) {
+    count.bought = Math.min(count.bought, record?.amount || 0);
+  }
+}
+
 /** Segna come comprato quello che manca, oppure toglie la spunta. */
 export function toggleBought(monday, row) {
-  const week = { ...state.bought[monday] };
   const { food, purchase } = row;
+  const before = state.bought[monday]?.[food.id];
   if (isToBuy(row)) {
-    const labels = [week[food.id]?.label, purchase && purchaseShort(food, purchase)];
-    week[food.id] = {
+    const labels = [before?.label, purchase && purchaseShort(food, purchase)].filter(Boolean);
+    const cost = purchase ? purchaseCost(food, purchase.gross) : null;
+    const total = cost == null && before?.cost == null ? null : (cost || 0) + (before?.cost || 0);
+    setBought(monday, food.id, {
       amount: tidy(row.bought + (purchase?.net || 1)),
-      label: labels.filter(Boolean).join(' + '),
-    };
+      label: labels.join(' + '),
+      ...(total != null && { cost: tidy(total) }),
+    });
   } else {
-    delete week[food.id];
+    setBought(monday, food.id, null);
   }
-  if (Object.keys(week).length) state.bought[monday] = week;
-  else delete state.bought[monday];
   save();
 }
+
+/** "Ne ho preso un'altra quantità": quella vera, come si compra (con lo scarto). */
+export function setBoughtAmount(monday, food, gross) {
+  const cost = purchaseCost(food, gross);
+  setBought(
+    monday,
+    food.id,
+    gross > 0
+      ? {
+          amount: toNet(food, gross),
+          label: purchaseShort(food, { gross, packs: [] }),
+          ...(cost != null && { cost }),
+        }
+      : null,
+  );
+  save();
+}
+
+/** Quanto si propone di comprare, o quanto si è già comprato, nell'unità del negozio. */
+export const suggestedGross = (food, row) =>
+  row.purchase?.gross ?? planPurchase(food, row.bought || row.need).gross;
 
 /** Segna come comprato tutto quello che manca nella settimana. */
 export function buyEverything(monday) {
@@ -197,21 +138,24 @@ export function buyEverything(monday) {
 /** Cosa si è comprato, come era scritto nella lista. */
 export const boughtLabel = (monday, foodId) => state.bought[monday]?.[foodId]?.label || '';
 
-/** Dice quanto ce n'è già in casa all'inizio della settimana; `null` torna al conto dell'app. */
+/** Dice quanto ce n'era in casa prima della spesa; `null` torna al conto dell'app. */
 export function setStock(foodId, monday, amount) {
-  if (amount == null) delete state.stock[foodId];
-  else state.stock[foodId] = { monday, amount };
+  setEntry(state.stock, foodId, amount == null ? null : { monday, amount });
   save();
 }
-
-export const stockOf = (foodId, monday) =>
-  state.stock[foodId]?.monday === monday ? state.stock[foodId].amount : null;
 
 /* ---------- Aggiunte a mano ---------- */
 
 /** Le aggiunte non comprate passano alla settimana dopo; quelle comprate restano dov'erano. */
 export const extrasOf = (monday) =>
   state.extras.filter(({ week, isDone }) => (isDone ? week === monday : week <= monday));
+
+/** I nomi già usati, dal più recente, per riscriverli con un tocco. */
+export function extraSuggestions(monday) {
+  const shown = extrasOf(monday).map(({ name }) => name);
+  const names = state.extras.map(({ name }) => name).reverse();
+  return [...new Set(names)].filter((name) => !shown.includes(name)).slice(0, 6);
+}
 
 export function addExtra(monday, name) {
   state.extras.push({ id: createId(), week: monday, name, isDone: false });

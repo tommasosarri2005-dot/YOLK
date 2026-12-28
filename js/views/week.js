@@ -2,23 +2,25 @@
 import { ICONS } from '../data/icons.js';
 import {
   currentWeek,
-  dayNumber,
-  dietLength,
   dietWeeks,
+  isInDiet,
+  pauseOf,
+  rotationIndex,
+  rotationName,
   weekDietDates,
+  weekRangeDates,
 } from '../domain/calendar.js';
 import { mealTitle } from '../domain/meal-text.js';
-import { dayInfo, dayProgress, isDayComplete, mealsOf, toggleDay } from '../domain/meals.js';
+import { isMoved, mealsOf, templateDay } from '../domain/meals.js';
 import { state } from '../state.js';
 import { onClick } from '../ui/dom.js';
-import { openTab, render, renderSliding, showPage } from '../ui/router.js';
-import { addDays, longDate, parseDateKey, today, weekdayName } from '../utils/dates.js';
-import { capitalize, escapeHtml } from '../utils/text.js';
-import { eggHtml } from './egg.js';
+import { openTab, renderSliding, showPage } from '../ui/router.js';
+import { parseDateKey, today, weekdayName } from '../utils/dates.js';
+import { escapeHtml } from '../utils/text.js';
+import { renderDay, sendMenu } from './day.js';
 import { headerHtml } from './header.js';
-import { bindMeals, dayEggHtml, mealListHtml, valuesText } from './meal-list.js';
+import { dayEggHtml } from './meal-list.js';
 import { showShoppingWeek } from './shopping.js';
-import { bindTasks, tasksHtml } from './task-list.js';
 import { bindWeekNav, weekNavHtml } from './week-nav.js';
 import { bindWelcome, welcomeHtml } from './welcome.js';
 
@@ -28,38 +30,53 @@ let openDay = null;
 /** Dopo un cambio di dieta la settimana scelta potrebbe non esserci più. */
 const selectedWeek = () => (dietWeeks().includes(shownWeek) ? shownWeek : currentWeek());
 
-/* ---------- La settimana ---------- */
-
 const MAIN_SLOTS = ['lunch', 'dinner'];
 
+const dayDateHtml = (date) => `
+  <span class="day-date"><small>${weekdayName(date).slice(0, 3)}</small><b class="numeric">${parseDateKey(date).getDate()}</b></span>`;
+
+const pausedCardHtml = (date) => `
+  <div class="card day-card is-paused">
+    ${dayDateHtml(date)}
+    <span class="day-meals"><span>In pausa${pauseOf(date).reason ? ` · ${escapeHtml(pauseOf(date).reason)}` : ''}</span></span>
+  </div>`;
+
 function dayCardHtml(date) {
-  const { training } = dayInfo(date);
+  if (!isInDiet(date)) return pausedCardHtml(date);
+  const { training } = templateDay(date);
   const meals = mealsOf(date);
   const main = meals.filter(({ slot }) => MAIN_SLOTS.includes(slot));
-  const slices = meals.map(({ slot }) => Boolean(state.done[date]?.includes(slot)));
+  const titles = (main.length ? main : meals).map(
+    ({ meal }) => `<span>${escapeHtml(mealTitle(meal))}</span>`,
+  );
+  const label = [training, isMoved(date) && 'scambiato'].filter(Boolean).join(' · ');
   return `
     <button class="card day-card ${date === today() ? 'is-today' : ''}" data-day="${date}">
-      <span class="day-date"><small>${weekdayName(date).slice(0, 3)}</small><b class="numeric">${parseDateKey(date).getDate()}</b></span>
+      ${dayDateHtml(date)}
       <span class="day-meals">
-        ${training ? `<small>${escapeHtml(training)}</small>` : ''}
-        ${(main.length ? main : meals).map(({ meal }) => `<span>${escapeHtml(mealTitle(meal))}</span>`).join('') || '<span>Nessun pasto</span>'}
+        ${label ? `<small>${escapeHtml(label)}</small>` : ''}
+        ${titles.join('') || '<span>Nessun pasto</span>'}
       </span>
-      ${eggHtml(slices, `${dayProgress(date).done} pasti su ${dayProgress(date).total}`)}
+      ${dayEggHtml(date)}
     </button>`;
 }
 
 function renderWeek() {
   const weeks = dietWeeks();
   const monday = selectedWeek();
+  const rotation =
+    state.diet.weeks.length > 1 ? `Settimana tipo ${rotationName(rotationIndex(monday))}` : '';
+  const shareButton = `<button class="icon-button" id="send-week" aria-label="Manda il menu">${ICONS.share}</button>`;
   showPage(`
-    ${headerHtml('Settimana')}
+    ${headerHtml('Settimana', rotation, shareButton)}
     ${weekNavHtml(weeks, monday)}
-    ${weekDietDates(monday).map(dayCardHtml).join('')}`);
+    ${weekRangeDates(monday).map(dayCardHtml).join('')}`);
 
   bindWeekNav(weeks, monday, (next, direction) => {
     shownWeek = next;
     renderSliding(direction);
   });
+  onClick('#send-week', () => sendMenu(weekDietDates(monday)));
   onClick('[data-day]', ({ dataset }) => {
     shownWeek = monday;
     openDay = dataset.day;
@@ -67,44 +84,14 @@ function renderWeek() {
   });
 }
 
-/* ---------- Un giorno ---------- */
-
-function renderDay() {
-  const date = openDay;
-  const info = dayInfo(date);
-  const isComplete = isDayComplete(date);
-  const canCheck = date <= today();
-  const hasMeals = mealsOf(date).length > 0;
-  const lines = [info.training, valuesText(info)].filter(Boolean).join(' · ');
-  showPage(`
-    <button class="back-button" id="close-day">${ICONS.chevronLeft}Settimana</button>
-    <div class="day-header">
-      <div>
-        <h1>${capitalize(longDate(date))}</h1>
-        <p>Giorno ${dayNumber(date)} di ${dietLength()}${lines ? `<br>${escapeHtml(lines)}` : ''}</p>
-      </div>
-      ${dayEggHtml(date)}
-    </div>
-    ${mealListHtml(date, { canCheck })}
-    ${canCheck && hasMeals ? `<button class="button" id="finish-day">${isComplete ? 'Togli tutte le spunte' : 'Segna tutta la giornata'}</button>` : ''}
-    ${tasksHtml(date, 'Da preparare in questo giorno')}
-    ${tasksHtml(addDays(date, -1), 'Da preparare il giorno prima')}`);
-
-  bindMeals();
-  bindTasks((monday) => {
-    showShoppingWeek(monday);
-    openTab('shopping');
-  });
-  onClick('#close-day', closeDay);
-  onClick('#finish-day', () => {
-    toggleDay(date);
-    render();
-  });
-}
-
 function closeDay() {
   openDay = null;
   renderSliding('left');
+}
+
+function openList(monday) {
+  showShoppingWeek(monday);
+  openTab('shopping');
 }
 
 function renderView() {
@@ -114,7 +101,7 @@ function renderView() {
     return;
   }
   if (openDay && !weekDietDates(selectedWeek()).includes(openDay)) openDay = null;
-  if (openDay) renderDay();
+  if (openDay) renderDay(openDay, { onClose: closeDay, openList });
   else renderWeek();
 }
 

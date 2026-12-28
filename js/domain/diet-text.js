@@ -12,8 +12,11 @@ import { SLOTS } from '../data/slots.js';
 import { isDateKey, MONTHS, WEEKDAYS } from '../utils/dates.js';
 import { formatNumber, parseNumber } from '../utils/numbers.js';
 import { normalizeText } from '../utils/text.js';
+import { rotationName } from './calendar.js';
 import { mealToText, parseMeal, resolveMeal, unknownNames, unweighedNames } from './meal-text.js';
 
+/** Quante settimane diverse si possono alternare. */
+const MAX_WEEKS = 8;
 const PLAIN_DAYS = WEEKDAYS.map(normalizeText);
 const DAY = PLAIN_DAYS.join('|');
 /** "Lunedì", "Martedì e giovedì", "Dal lunedì al venerdì", "Giorno 1 - Lunedì", "Tutti i giorni" */
@@ -26,6 +29,8 @@ const SHORT_DAY = new RegExp(
 const PLAIN_MONTHS = MONTHS.map(normalizeText);
 const DATE = `(\\d{1,2})(?:[/.-]| )(\\d{1,2}|${PLAIN_MONTHS.join('|')})(?:[/.-]| )(\\d{4}|\\d{2})\\b`;
 const DATES_LINE = new RegExp(`${DATE}\\D+${DATE}`);
+/** "SETTIMANA A", "Settimana 2:": da qui comincia un'altra settimana tipo. */
+const WEEK_LINE = /^(?:settimana|week)\s+(?:[a-h]|\d{1,2})\b/i;
 /** Righe di riepilogo che non sono cibo. */
 const SUMMARY_LINE = /^(?:tot(?:ale)?|note?|nb|n\.b|kcal|calorie|proteine|macro)\b|^[\d.]+\s*kcal/i;
 
@@ -121,19 +126,23 @@ function addSlot(slots, slot, text) {
   }
 }
 
-/** Divide il testo in blocchi, uno per ogni riga con uno o più giorni. */
+/** Divide il testo in settimane e ogni settimana in blocchi, uno per riga con uno o più giorni. */
 function readLines(text) {
-  const result = { name: '', dates: null, blocks: [] };
+  const result = { name: '', dates: null, weeks: [[]] };
   let block = null;
   let slot = null;
   for (const line of text.split(/\r?\n/).map(cleanLine).filter(Boolean)) {
     const plainLine = line.replace(BULLET, '');
     const dayLine = parseDayLine(plainLine);
     const slotLine = block && parseSlotLine(plainLine);
-    if (dayLine) {
+    if (WEEK_LINE.test(plainLine)) {
+      if (result.weeks.at(-1).length) result.weeks.push([]);
+      block = null;
+      slot = null;
+    } else if (dayLine) {
       block = { ...dayLine, slots: {} };
       slot = null;
-      result.blocks.push(block);
+      result.weeks.at(-1).push(block);
     } else if (slotLine) {
       slot = slotLine.slot;
       addSlot(block.slots, slot, slotLine.text);
@@ -174,27 +183,33 @@ function createDayFrom(lines) {
  *   `diet.start` e `diet.end` mancano se nel testo non ci sono date.
  */
 export function parseDiet(text) {
-  const { name, dates, blocks } = readLines(text);
-  const week = WEEKDAYS.map((_, index) => createDayFrom(linesOfDay(blocks, index)));
-  const meals = week.flatMap((day) => Object.values(day.meals));
+  const { name, dates, weeks: blocks } = readLines(text);
+  const weeks = blocks
+    .filter((week, index) => week.length || index === 0)
+    .slice(0, MAX_WEEKS)
+    .map((week) => WEEKDAYS.map((_, index) => createDayFrom(linesOfDay(week, index))));
+  const days = weeks.flat();
+  const meals = days.flatMap((day) => Object.values(day.meals));
   return {
-    diet: { name: name.slice(0, 60) || 'La mia dieta', ...dates, week },
+    diet: { name: name.slice(0, 60) || 'La mia dieta', ...dates, weeks },
     unknown: [...new Set(meals.flatMap(unknownNames))],
     unweighed: [...new Set(meals.flatMap(unweighedNames))],
     mealCount: meals.length,
-    emptyDays: WEEKDAYS.filter((_, index) => !Object.keys(week[index].meals).length),
+    emptyDays: WEEKDAYS.filter((_, index) =>
+      weeks.some((week) => !Object.keys(week[index].meals).length),
+    ),
   };
 }
 
 /** Crea nel catalogo gli alimenti nuovi di tutta la dieta. */
 export function resolveDiet(diet) {
-  const week = diet.week.map((day) => ({
+  const resolveDay = (day) => ({
     ...day,
     meals: Object.fromEntries(
       Object.entries(day.meals).map(([slot, meal]) => [slot, resolveMeal(meal)]),
     ),
-  }));
-  return { ...diet, week };
+  });
+  return { ...diet, weeks: diet.weeks.map((week) => week.map(resolveDay)) };
 }
 
 /* ---------- Dai dati al testo ---------- */
@@ -217,8 +232,14 @@ function dayToText(day, index) {
   return [title.filter(Boolean).join(' '), ...meals].join('\n');
 }
 
+/** Il titolo della settimana si scrive solo se ce n'è più di una. */
+const weekToText = (week, index, weeks) => [
+  ...(weeks.length > 1 ? [`SETTIMANA ${rotationName(index)}`] : []),
+  ...week.map(dayToText),
+];
+
 export const dietToText = (diet) =>
   [
     `${diet.name}\ndal ${slashDate(diet.start)} al ${slashDate(diet.end)}`,
-    ...diet.week.map(dayToText),
+    ...diet.weeks.flatMap(weekToText),
   ].join('\n\n');

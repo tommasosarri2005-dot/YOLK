@@ -117,3 +117,48 @@
   padding: 7px 0;
   font-size: 15px;
 }
+.shop-summary p {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.uses li.is-past {
+  opacity: 0.5;
+}
+.food-tips {
+  margin-top: 22px;
+}
+.meal-note.is-centered {
+  text-align: center;
+  margin: 18px 12px 0;
+}
+.card.uses {
+  padding: 12px 18px;
+}
+.value-lines small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.value-lines b {
+  text-align: right;
+  white-space: nowrap;
+}
+.macros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.macros b {
+  display: block;
+  font-size: 22px;
+}
+.macros span {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.macros .bar {
+  margin-top: 6px;
+}

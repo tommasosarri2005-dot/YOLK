@@ -2,30 +2,51 @@
  * I promemoria per il calendario del telefono, in un file .ics.
  * Una web app non può avvisare quando è chiusa: lo fa il calendario al suo posto.
  */
+import { slotName } from '../data/slots.js';
 import { state } from '../state.js';
 import { addDays, today } from '../utils/dates.js';
 import { tasksOf } from './kitchen.js';
+import { mealTitle, mealToText } from './meal-text.js';
+import { canBeDone, mealsOf, mealTime } from './meals.js';
 
-/** Ora dell'avviso per ogni cosa da preparare: tutto prima di uscire per la palestra. */
-const HOURS = { shop: '10', eggs: '18', night: '18', thaw: '18' };
-const MAX_LINE = 70;
+/** I gruppi di avvisi tra cui scegliere. `tasks` sono le cose da preparare che comprende. */
+export const REMINDER_KINDS = [
+  { id: 'shop', name: 'Giorno della spesa', tasks: ['shop'] },
+  { id: 'prep', name: 'Scongelare, uova e spuntino', tasks: ['thaw', 'eggs', 'night'] },
+  { id: 'meals', name: 'Ogni pasto', tasks: [] },
+];
+const MAX_LINE_BYTES = 74;
 
 const compactDate = (key) => key.replaceAll('-', '');
 const escapeText = (text) => text.replace(/([\\,;])/g, '\\$1').replace(/\n/g, '\\n');
 
-/** Il formato vuole righe corte: quelle lunghe continuano dopo uno spazio. */
+/** Il formato vuole righe di 75 byte al massimo: quelle lunghe continuano dopo uno spazio. */
 function foldLine(line) {
-  const chunks = line.match(new RegExp(`.{1,${MAX_LINE}}`, 'gu')) || [''];
-  return chunks.join('\r\n ');
+  const encoder = new TextEncoder();
+  const lines = [''];
+  for (const char of line) {
+    const next = lines.at(-1) + char;
+    if (encoder.encode(next).length > MAX_LINE_BYTES) lines.push(` ${char}`);
+    else lines[lines.length - 1] = next;
+  }
+  return lines.join('\r\n');
 }
 
-function eventLines(date, { id, title, detail }, stamp) {
-  const start = `${compactDate(date)}T${HOURS[id]}0000`;
+/** Data e ora di inizio; un'ora oltre le 24 cade nel giorno dopo. */
+function startText(date, hour) {
+  const minutes = Math.round(hour * 60);
+  const day = addDays(date, Math.floor(minutes / 1440));
+  const pad = (number) => String(number).padStart(2, '0');
+  const clock = minutes % 1440;
+  return `${compactDate(day)}T${pad(Math.floor(clock / 60))}${pad(clock % 60)}00`;
+}
+
+function eventLines({ date, id, hour, title, detail }, stamp) {
   return [
     'BEGIN:VEVENT',
     `UID:yolk-${compactDate(date)}-${id}@stormo`,
     `DTSTAMP:${stamp}`,
-    `DTSTART:${start}`,
+    `DTSTART:${startText(date, hour)}`,
     'DURATION:PT15M',
     `SUMMARY:${escapeText(title)}`,
     `DESCRIPTION:${escapeText(detail)}`,
@@ -39,14 +60,42 @@ function eventLines(date, { id, title, detail }, stamp) {
   ];
 }
 
-/** Gli avvisi da oggi alla fine della dieta: `[{ date, task }]`. */
-export function upcomingReminders(kinds = Object.keys(HOURS)) {
+function taskReminders(date, kinds) {
+  const { shopHour, prepHour } = state.settings;
+  const wanted = REMINDER_KINDS.filter(({ id }) => kinds.includes(id)).flatMap(
+    ({ tasks }) => tasks,
+  );
+  return tasksOf(date)
+    .filter(({ id }) => wanted.includes(id))
+    .map(({ id, title, detail }) => ({
+      date,
+      id,
+      title,
+      detail,
+      hour: id === 'shop' ? shopHour : prepHour,
+    }));
+}
+
+const mealReminders = (date) =>
+  mealsOf(date)
+    .filter(({ meal }) => canBeDone(meal))
+    .map(({ slot, meal }) => ({
+      date,
+      id: slot,
+      title: `${slotName(slot)}: ${mealTitle(meal)}`,
+      detail: mealToText(meal),
+      hour: mealTime(slot),
+    }));
+
+/** Gli avvisi da oggi alla fine della dieta. */
+export function upcomingReminders(kinds = ['shop', 'prep']) {
   if (!state.diet) return [];
   const reminders = [];
   const beforeStart = addDays(state.diet.start, -7);
-  for (let date = today() > beforeStart ? today() : beforeStart; date <= state.diet.end;) {
-    for (const task of tasksOf(date)) if (kinds.includes(task.id)) reminders.push({ date, task });
-    date = addDays(date, 1);
+  let date = today() > beforeStart ? today() : beforeStart;
+  for (; date <= state.diet.end; date = addDays(date, 1)) {
+    reminders.push(...taskReminders(date, kinds));
+    if (kinds.includes('meals')) reminders.push(...mealReminders(date));
   }
   return reminders;
 }
@@ -58,7 +107,7 @@ export function createCalendarFile(reminders, now = Date.now()) {
     'VERSION:2.0',
     'PRODID:-//STORMO//YOLK//IT',
     'CALSCALE:GREGORIAN',
-    ...reminders.flatMap(({ date, task }) => eventLines(date, task, stamp)),
+    ...reminders.flatMap((reminder) => eventLines(reminder, stamp)),
     'END:VCALENDAR',
   ];
   return `${lines.map(foldLine).join('\r\n')}\r\n`;

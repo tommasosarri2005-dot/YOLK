@@ -5,11 +5,14 @@ import { COPIED, copyText } from '../device/share-text.js';
 import { createBackup, eraseEverything, markBackupDone, restoreBackup } from '../domain/backup.js';
 import { save, state } from '../state.js';
 import { $, onClick } from '../ui/dom.js';
-import { selectHtml } from '../ui/form.js';
+import { selectHtml, switchHtml } from '../ui/form.js';
 import { openTab, render } from '../ui/router.js';
 import { askSheet, closeSheet, openSheet } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
 import { fullDate, toDateKey } from '../utils/dates.js';
+import { openGuide } from './guide-sheet.js';
+import { linkHtml } from './links.js';
+import { openAisles, openTimes } from './preferences.js';
 
 /** Valori come `Date.getDay()`: 0 = domenica. */
 const SHOP_DAYS = [
@@ -24,6 +27,12 @@ export function openSettings() {
     <h3>Impostazioni</h3>
     <div class="sheet-subtitle">I dati restano su questo telefono.</div>
     ${selectHtml({ id: 'shop-day', label: 'Quando fai la spesa', options: SHOP_DAYS, active: state.settings.shopDay })}
+    <div class="list">
+      ${linkHtml('open-times', 'Orari dei pasti e degli avvisi')}
+      ${linkHtml('open-aisles', 'Ordine dei reparti')}
+      ${linkHtml('open-guide', 'Come funziona')}
+    </div>
+    ${switchHtml('water-switch', 'Conta i bicchieri d’acqua', state.settings.countsWater)}
     <div class="section-title">Backup</div>
     <button class="button" id="backup-export">Esporta backup</button>
     <button class="button" id="backup-import">Importa backup</button>
@@ -37,6 +46,16 @@ export function openSettings() {
     save();
     render();
   };
+  onClick('#open-times', openTimes);
+  onClick('#open-aisles', openAisles);
+  onClick('#open-guide', openGuide);
+  onClick('#water-switch', (element) => {
+    state.settings.countsWater = !state.settings.countsWater;
+    save();
+    element.classList.toggle('is-active', state.settings.countsWater);
+    element.setAttribute('aria-checked', state.settings.countsWater);
+    render();
+  });
   onClick('#backup-export', exportBackup);
   onClick('#backup-import', () => $('#backup-file').click());
   $('#backup-file').onchange = (event) => importBackup(event.target.files[0]);

@@ -12,6 +12,7 @@ const { parseMeal } = await import('../js/domain/meal-text.js');
 const { shoppingList } = await import('../js/domain/shopping.js');
 const { createBackup, eraseEverything, restoreBackup } = await import('../js/domain/backup.js');
 const { createCalendarFile, upcomingReminders } = await import('../js/domain/reminders.js');
+const { dayValues } = await import('../js/domain/nutrition.js');
 const { parseDiet } = await import('../js/domain/diet-text.js');
 const { editDietDetails, restorePreviousDiet, useDiet } = await import('../js/domain/diets.js');
 const dates = await import('../js/utils/dates.js');
@@ -81,12 +82,12 @@ test('giorno della spesa: dalla domenica si vede la settimana dopo', () => {
 });
 
 test('cambiare un pasto vale per un giorno e fa sparire i valori', () => {
-  assert.equal(meals.dayInfo('2027-01-11').kcal, 1800);
+  assert.equal(dayValues('2027-01-11').kcal, 1800);
   meals.changeMeal('2027-01-11', 'lunch', parseMeal('100 g riso'));
-  assert.equal(meals.dayInfo('2027-01-11').kcal, null);
-  assert.equal(meals.dayInfo('2027-01-18').kcal, 1800);
+  assert.equal(dayValues('2027-01-11').isEstimate, true);
+  assert.equal(dayValues('2027-01-18').kcal, 1800);
   meals.restoreMeal('2027-01-11', 'lunch');
-  assert.equal(meals.dayInfo('2027-01-11').kcal, 1800);
+  assert.equal(dayValues('2027-01-11').kcal, 1800);
   assert.deepEqual(store.state.changes, {});
 });
 
@@ -98,10 +99,10 @@ test('scambiare due volte rimette tutto a posto', () => {
 });
 
 test('cambiare la dieta vale per tutte le settimane', () => {
-  meals.editTemplateMeal(0, 'lunch', parseMeal('100 g riso'));
+  meals.editTemplateMeal({ week: 0, weekday: 0 }, 'lunch', parseMeal('100 g riso'));
   assert.equal(meals.mealOf('2027-01-18', 'lunch').items[0].food, 'basmati');
-  assert.equal(meals.dayInfo('2027-01-18').kcal, null);
-  meals.editTemplateMeal(0, 'lunch', null);
+  assert.equal(dayValues('2027-01-18').isEstimate, true);
+  meals.editTemplateMeal({ week: 0, weekday: 0 }, 'lunch', null);
   assert.equal(meals.mealOf('2027-01-18', 'lunch'), null);
 });
 

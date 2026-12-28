@@ -134,9 +134,9 @@ test('il titolo del pasto è breve', () => {
 test('la dieta intera: date, giorni, valori', () => {
   const { diet, mealCount, unknown, emptyDays } = parseDiet(DIET);
   assert.deepEqual([diet.name, diet.start, diet.end], ['Prova', '2027-01-06', '2027-01-23']);
-  assert.deepEqual([diet.week[0].kcal, diet.week[0].protein], [1800, 140.5]);
-  assert.equal(diet.week[0].training, 'Palestra');
-  assert.equal(diet.week[1].kcal, null);
+  assert.deepEqual([diet.weeks[0][0].kcal, diet.weeks[0][0].protein], [1800, 140.5]);
+  assert.equal(diet.weeks[0][0].training, 'Palestra');
+  assert.equal(diet.weeks[0][1].kcal, null);
   assert.equal(mealCount, 13);
   assert.deepEqual([unknown, emptyDays], [[], []]);
 });
@@ -150,8 +150,8 @@ test('accetta righe spezzate, "tutti i giorni" e testo senza date', () => {
   const { diet } = parseDiet(
     'Tutti i giorni\nPranzo: 90 g pasta +\n200 g pollo\n\nDomenica:\nCena: pizza',
   );
-  assert.equal(diet.week[3].meals.lunch.items.length, 2);
-  assert.equal(diet.week[6].meals.dinner.text, 'pizza');
+  assert.equal(diet.weeks[0][3].meals.lunch.items.length, 2);
+  assert.equal(diet.weeks[0][6].meals.dinner.text, 'pizza');
   assert.equal(diet.start, undefined);
   assert.equal(parseDiet('testo qualsiasi').mealCount, 0);
   assert.equal(parseDiet('Dal 40/13/2027 al 41/13/2027').diet.start, undefined);
@@ -169,7 +169,7 @@ test('accetta elenchi puntati, titoli formattati e lo spuntino del mattino', () 
 Cena -
 150 g merluzzo
 200 g zucchine`);
-  const { meals } = diet.week[0];
+  const { meals } = diet.weeks[0][0];
   assert.equal(diet.name, 'La mia dieta');
   assert.equal(mealCount, 4);
   assert.equal(meals.morning.items[0].food, 'apple');
@@ -229,7 +229,7 @@ Spuntino: 1 mela
 Pranzo: 90 g pasta
 Spuntino: 1 pera
 Totale: 1.800 kcal`);
-  const slots = diet.week.map(({ meals }) => Object.keys(meals).join(' '));
+  const slots = diet.weeks[0].map(({ meals }) => Object.keys(meals).join(' '));
   assert.deepEqual([diet.name, diet.start, diet.end], ['CUT', '2027-01-04', '2027-02-04']);
   assert.deepEqual(slots, [
     'breakfast morning lunch snack',
@@ -240,6 +240,6 @@ Totale: 1.800 kcal`);
     'breakfast dinner',
     'breakfast dinner',
   ]);
-  assert.equal(diet.week[0].kcal, 1800);
-  assert.equal(diet.week[0].meals.snack.items.length, 1);
+  assert.equal(diet.weeks[0][0].kcal, 1800);
+  assert.equal(diet.weeks[0][0].meals.snack.items.length, 1);
 });

@@ -1,0 +1,46 @@
+/* Cucina: passi in ordine e tempo che scorre */
+
+.cook-steps {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0;
+}
+.cook-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+}
+.cook-step + .cook-step {
+  border-top: 1px solid var(--line);
+}
+.cook-time {
+  width: 44px;
+  flex: none;
+  font-weight: 800;
+  color: var(--accent);
+}
+.cook-step i {
+  visibility: hidden;
+  color: var(--yolk);
+}
+.cook-step i svg {
+  width: 20px;
+  height: 20px;
+}
+.cook-step.is-started i {
+  visibility: visible;
+}
+.cook-clock {
+  text-align: center;
+  padding: 10px 0 4px;
+}
+.cook-clock b {
+  display: block;
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 1.05;
+}
+.cook-clock span {
+  color: var(--text-muted);
+}

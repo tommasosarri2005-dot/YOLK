@@ -1,5 +1,7 @@
 /** Il catalogo degli alimenti con le modifiche e le aggiunte dell'utente. */
+import { COOKING } from '../data/cooking.js';
 import { FOODS } from '../data/foods.js';
+import { NUTRITION } from '../data/nutrition.js';
 import { save, state } from '../state.js';
 import { formatNumber } from '../utils/numbers.js';
 import { normalizeText } from '../utils/text.js';
@@ -15,11 +17,20 @@ const UNKNOWN_FOOD = { aisle: 'other', lasts: 6, fridge: null };
 
 /** @returns l'alimento completo; esiste sempre, anche se il catalogo non lo conosce più */
 export function getFood(id) {
-  const food = { ...UNKNOWN_FOOD, name: id, unit: 'g', ...FOODS[id], ...state.foods[id] };
+  const food = {
+    ...UNKNOWN_FOOD,
+    name: id,
+    unit: 'g',
+    nutrition: NUTRITION[id],
+    cooking: COOKING[id],
+    ...FOODS[id],
+    ...state.foods[id],
+  };
   return { id, aliases: [], ...food, short: food.short ?? (FOODS[id] ? null : food.name) };
 }
 
 const allFoodIds = () => [...new Set([...Object.keys(FOODS), ...Object.keys(state.foods)])];
+export const allFoods = () => allFoodIds().map(getFood);
 
 /** Cambia solo i campi indicati; `undefined` rimette il valore del catalogo. */
 export function editFood(id, fields) {
@@ -33,7 +44,7 @@ export function editFood(id, fields) {
 /* ---------- Riconoscere un alimento dal testo ---------- */
 
 /** "Yogurt Greco 0%" -> ["yogurt", "greco", "0%"] */
-export const toWords = (text) =>
+const toWords = (text) =>
   normalizeText(text)
     .replace(/[’']/g, ' ')
     .replace(/[^a-z0-9%]+/g, ' ')
@@ -94,16 +105,6 @@ export function createFood(name, unit) {
     };
   }
   return id;
-}
-
-/** Alimenti simili, scambiabili a parità di peso. */
-export function alternativesTo(id) {
-  const { group } = getFood(id);
-  if (!group) return [];
-  return allFoodIds()
-    .filter((other) => other !== id)
-    .map(getFood)
-    .filter((food) => food.group === group);
 }
 
 export const isCustomFood = (id) => id.startsWith(CUSTOM_PREFIX);

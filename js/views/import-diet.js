@@ -5,9 +5,9 @@ import { parseDiet } from '../domain/diet-text.js';
 import { endAfter, useDiet } from '../domain/diets.js';
 import { $, inputValue, onClick } from '../ui/dom.js';
 import { fieldHtml } from '../ui/form.js';
-import { render } from '../ui/router.js';
-import { closeSheet, openSheet } from '../ui/sheet.js';
+import { openSheet } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
+import { changeWithUndo } from '../ui/undo.js';
 import { addDays, isDateKey, mondayOf, today } from '../utils/dates.js';
 import { countText, escapeHtml, listText } from '../utils/text.js';
 
@@ -68,6 +68,7 @@ function openPreview({ diet, mealCount, unknown, unweighed, emptyDays }) {
   ].filter(Boolean);
   openSheet(`
     <h3>${countText(mealCount, 'pasto trovato', 'pasti trovati')}</h3>
+    ${diet.weeks.length > 1 ? `<p class="warning">${diet.weeks.length} settimane diverse, si alterneranno.</p>` : ''}
     <div class="sheet-subtitle">Controlla nome e date, poi conferma.</div>
     ${notes.map((note) => `<p class="warning">${note}</p>`).join('')}
     ${dietFieldsHtml({ name: diet.name, start, end })}
@@ -75,10 +76,7 @@ function openPreview({ diet, mealCount, unknown, unweighed, emptyDays }) {
   onClick('#use-diet', () => {
     const fields = readDietFields();
     if (!fields) return;
-    useDiet({ ...diet, ...fields });
-    closeSheet();
-    render();
-    toast('Dieta caricata');
+    changeWithUndo('Dieta caricata', () => useDiet({ ...diet, ...fields }));
   });
 }
 

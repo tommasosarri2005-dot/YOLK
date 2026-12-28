@@ -140,3 +140,21 @@
     padding-right: 10px;
   }
 }
+.row-value {
+  font-size: 15px;
+  color: var(--text-muted);
+  text-align: right;
+}
+.kcal-difference {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.row-body:disabled {
+  color: inherit;
+}
+.check:disabled {
+  visibility: hidden;
+}
+.row-text > span.is-urgent {
+  color: var(--yolk);
+}

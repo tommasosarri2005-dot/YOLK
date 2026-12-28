@@ -92,3 +92,14 @@
 .card.list + .button {
   margin-top: 12px;
 }
+.day-card.is-paused {
+  opacity: 0.55;
+}
+.button-row {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.button-row .button {
+  margin: 0;
+}

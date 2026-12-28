@@ -25,18 +25,20 @@ function sliceShape(index, total, className) {
   return `<path class="${className}" d="M${middle}L${pointAt(start)}A${RADIUS} ${RADIUS} 0 ${isLarge} 1 ${pointAt(end)}z"/>`;
 }
 
+const SLICE_CLASS = { done: 'is-done', skipped: 'is-skipped' };
+
 const wholeYolk = `
   <circle cx="${CENTER_X}" cy="${CENTER_Y}" r="${RADIUS + 1}" class="yolk-slice is-done"/>
   <path d="M43 46a17 17 0 019-9" class="yolk-shine"/>`;
 
-/** @param {boolean[]} slices un valore per pasto: fatto o no */
+/** @param {string[]} slices uno per pasto: "done", "skipped" oppure vuoto se è ancora da fare */
 export function eggHtml(slices, label) {
-  const isWhole = slices.length > 0 && slices.every(Boolean);
+  const isWhole = slices.length > 0 && slices.every((slice) => slice === 'done');
   const yolk = isWhole
     ? wholeYolk
     : slices
-        .map((isDone, index) =>
-          sliceShape(index, slices.length, `yolk-slice ${isDone ? 'is-done' : ''}`),
+        .map((slice, index) =>
+          sliceShape(index, slices.length, `yolk-slice ${SLICE_CLASS[slice] || ''}`),
         )
         .join('');
   return `

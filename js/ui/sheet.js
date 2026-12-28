@@ -21,6 +21,7 @@ export function openSheet(html) {
     ${html}`;
   onClick('.sheet-close button', closeSheet, sheet);
   sheet.scrollTop = 0;
+  sheet.inert = false;
   sheet.classList.add('is-active');
   backdrop.classList.add('is-active');
 }
@@ -29,6 +30,8 @@ export function closeSheet() {
   const focused = document.activeElement;
   if (focused && sheet.contains(focused)) focused.blur();
   clearDragStyles();
+  // Resta sotto lo schermo, ma nessuno deve più poterci arrivare.
+  sheet.inert = true;
   sheet.classList.remove('is-active');
   backdrop.classList.remove('is-active');
 }

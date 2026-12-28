@@ -175,7 +175,7 @@ test('comprando ogni settimana quello che c’è in lista non manca mai niente',
   for (let seed = 1; seed <= 40; seed++) {
     loadDiet(DIET);
     const random = createRandom(seed);
-    for (const [index, day] of store.state.diet.week.entries()) {
+    for (const [index, day] of store.state.diet.weeks[0].entries()) {
       const items = [1, 2, 3].map(() => {
         const food = foods[random(foods.length)];
         return { food, amount: getFood(food).unit === 'pz' ? 1 + random(9) : 10 + random(700) };

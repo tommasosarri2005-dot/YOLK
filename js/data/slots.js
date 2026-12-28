@@ -1,14 +1,14 @@
 /**
  * I pasti della giornata, in ordine.
  * `aliases` sono i modi in cui può essere scritto in una dieta, senza accenti.
- * `until` è l'ora in cui il pasto smette di essere "quello di adesso" (dopo mezzanotte: 24 + ora).
+ * `time` è l'ora di solito, modificabile dalle impostazioni; dopo mezzanotte è 24 + ora.
  */
 export const SLOTS = [
-  { id: 'breakfast', name: 'Colazione', until: 10.5, aliases: ['colazione'] },
+  { id: 'breakfast', name: 'Colazione', time: 8, aliases: ['colazione'] },
   {
     id: 'morning',
     name: 'Spuntino del mattino',
-    until: 12,
+    time: 10.5,
     aliases: [
       'spuntino del mattino',
       'spuntino della mattina',
@@ -19,11 +19,11 @@ export const SLOTS = [
       'meta mattina',
     ],
   },
-  { id: 'lunch', name: 'Pranzo', until: 15.5, aliases: ['pranzo'] },
+  { id: 'lunch', name: 'Pranzo', time: 13, aliases: ['pranzo'] },
   {
     id: 'snack',
     name: 'Spuntino',
-    until: 19,
+    time: 17,
     aliases: [
       'spuntino',
       'merenda',
@@ -33,11 +33,11 @@ export const SLOTS = [
       'pomeriggio',
     ],
   },
-  { id: 'dinner', name: 'Cena', until: 23, aliases: ['cena'] },
+  { id: 'dinner', name: 'Cena', time: 20, aliases: ['cena'] },
   {
     id: 'night',
     name: 'Spuntino di mezzanotte',
-    until: 28,
+    time: 24,
     aliases: [
       'spuntino di mezzanotte',
       'spuntino notte',

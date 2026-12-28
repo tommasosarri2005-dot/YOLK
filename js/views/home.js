@@ -2,24 +2,42 @@
 import { ICONS } from '../data/icons.js';
 import { slotName } from '../data/slots.js';
 import { isBackupDue, snoozeBackup } from '../domain/backup.js';
-import { dayNumber, dietLength, dietPhase, dietWeeks, shoppingDate } from '../domain/calendar.js';
+import {
+  dayNumber,
+  dietLength,
+  dietPhase,
+  dietWeeks,
+  endPauseNow,
+  pauseOf,
+  shoppingDate,
+} from '../domain/calendar.js';
+import { needsCooking } from '../domain/cooking.js';
+import { foodText, getFood } from '../domain/foods.js';
 import { mealTitle } from '../domain/meal-text.js';
-import { currentSlot, dayInfo, mealOf, mealsOf, toggleMeal } from '../domain/meals.js';
+import { currentSlot, dayProgress, mealOf, templateDay, toggleMeal } from '../domain/meals.js';
+import { dayValues } from '../domain/nutrition.js';
+import { pantry } from '../domain/pantry.js';
 import { completeDays, mealTotals, streak } from '../domain/progress.js';
+import { avoidedInDiet } from '../domain/swaps.js';
 import { save, state } from '../state.js';
 import { onClick } from '../ui/dom.js';
 import { openTab, render, showPage } from '../ui/router.js';
+import { changeWithUndo } from '../ui/undo.js';
 import { isInstalled } from '../ui/viewport.js';
 import { addDays, daysBetween, inDaysText, longDate, today } from '../utils/dates.js';
-import { capitalize, countText, escapeHtml } from '../utils/text.js';
+import { capitalize, countText, escapeHtml, listText } from '../utils/text.js';
+import { dayValuesText } from './amounts.js';
+import { cookingTitle, openCooking } from './cook-sheet.js';
+import { bindDayExtras, dayExtrasHtml } from './day-extras.js';
 import { mainHeaderHtml } from './header.js';
 import { openImport } from './import-diet.js';
 import { ingredientsHtml } from './ingredients.js';
-import { bindMeals, dayEggHtml, mealListHtml, valuesText } from './meal-list.js';
+import { bindMeals, dayEggHtml, mealListHtml } from './meal-list.js';
 import { exportBackup, openSettings } from './settings.js';
 import { showShoppingWeek } from './shopping.js';
 import { bindTasks, tasksHtml } from './task-list.js';
-import { welcomeHtml, bindWelcome } from './welcome.js';
+import { openValues } from './values-sheet.js';
+import { bindWelcome, welcomeHtml } from './welcome.js';
 
 /* ---------- Avvisi ---------- */
 
@@ -66,22 +84,29 @@ const actionHtml = (attributes, label, icon) =>
 function nowCardHtml(date) {
   const slot = currentSlot(date);
   const egg = dayEggHtml(date);
-  if (!slot) {
-    const hasMeals = mealsOf(date).length > 0;
-    return featuredHtml({
-      kicker: `Giorno ${dayNumber(date)} di ${dietLength()}`,
-      title: hasMeals ? 'Giornata completa' : 'Oggi nessun pasto',
-      body: hasMeals ? `<p>${streakText()}</p>` : '',
-      egg,
-    });
-  }
+  if (!slot) return finishedCardHtml(date, egg);
   const meal = mealOf(date, slot);
   const label = meal.label ? `, ${meal.label.toLowerCase()}` : '';
+  const cook = needsCooking(meal)
+    ? `<button class="featured-action is-light" data-cook="${slot}">${ICONS.flame}Cucina</button>`
+    : '';
   return featuredHtml({
     kicker: escapeHtml(`Adesso · ${slotName(slot).toLowerCase()}${label}`),
     title: escapeHtml(mealTitle(meal)),
     body: ingredientsHtml(meal),
-    action: actionHtml(`data-finish="${slot}"`, 'Fatto', ICONS.check),
+    action: `<div class="featured-actions">${cook}${actionHtml(`data-finish="${slot}"`, 'Fatto', ICONS.check)}</div>`,
+    egg,
+  });
+}
+
+function finishedCardHtml(date, egg) {
+  const { total, skipped } = dayProgress(date);
+  const kicker = `Giorno ${dayNumber(date)} di ${dietLength()}`;
+  if (!total) return featuredHtml({ kicker, title: 'Oggi nessun pasto', egg });
+  return featuredHtml({
+    kicker,
+    title: skipped ? 'Giornata finita' : 'Giornata completa',
+    body: `<p>${skipped ? `${countText(skipped, 'pasto saltato', 'pasti saltati')}, domani si riparte.` : streakText()}</p>`,
     egg,
   });
 }
@@ -119,12 +144,47 @@ function afterCardHtml() {
   });
 }
 
+function pausedCardHtml(date) {
+  const { end, reason } = pauseOf(date);
+  return featuredHtml({
+    kicker: reason ? escapeHtml(reason) : 'Dieta in pausa',
+    title: `In pausa fino a ${longDate(end)}`,
+    body: '<p>Niente pasti e niente spesa fino ad allora.</p>',
+    action: actionHtml('data-end-pause', 'Riprendi da oggi', ICONS.chevronRight),
+  });
+}
+
+/* ---------- Avvisi sulla giornata ---------- */
+
+function cookingBannerHtml() {
+  const title = cookingTitle();
+  if (!title) return '';
+  return `<button class="card banner" data-cook-running>${ICONS.flame}<span>In cottura: <b>${escapeHtml(title)}</b></span>${ICONS.chevronRight}</button>`;
+}
+
+/** Quello che scade a giorni e nessun pasto previsto userà. */
+function urgentHtml() {
+  const rows = pantry().filter(({ isUrgent }) => isUrgent);
+  if (!rows.length) return '';
+  const names = rows.map(({ food, unused }) => foodText(food, unused));
+  return `<p class="card notice-line">${ICONS.clock}<span><b>Da usare presto</b>${escapeHtml(capitalize(listText(names)))}</span></p>`;
+}
+
+function avoidedHtml() {
+  const names = avoidedInDiet().map((id) => getFood(id).name.toLowerCase());
+  if (!names.length) return '';
+  return `<p class="card notice-line">${ICONS.info}<span><b>Nella dieta c’è qualcosa che eviti</b>${escapeHtml(capitalize(listText(names)))}. Si sostituisce da Dieta, Alimenti.</span></p>`;
+}
+
 /* ---------- Le fasi ---------- */
 
 function dayLineHtml(date) {
-  const info = dayInfo(date);
-  const parts = [`Giorno ${dayNumber(date)} di ${dietLength()}`, escapeHtml(info.training)];
-  return `<p class="day-line">${[...parts, valuesText(info)].filter(Boolean).join(' · ')}</p>`;
+  const { training } = templateDay(date);
+  const values = dayValuesText(date, dayValues(date));
+  const place = [`Giorno ${dayNumber(date)} di ${dietLength()}`, escapeHtml(training)];
+  return `
+    <p class="day-line">${place.filter(Boolean).join(' · ')}</p>
+    ${values ? `<button class="value-line is-centered" id="open-values">${values}${ICONS.chevronRight}</button>` : ''}`;
 }
 
 /** Il giorno prima dell'inizio c'è già qualcosa da preparare. */
@@ -141,12 +201,20 @@ const PHASES = {
     <div class="section-title">Il primo giorno</div>
     ${mealListHtml(state.diet.start, { canCheck: false })}`,
   during: (date) => `
+    ${cookingBannerHtml()}
     ${nowCardHtml(date)}
+    ${urgentHtml()}
+    ${avoidedHtml()}
     ${tasksHtml(date)}
     <div class="section-title">La giornata</div>
-    ${mealListHtml(date)}
+    ${mealListHtml(date, { canAdd: true })}
     ${dayLineHtml(date)}
-    ${currentSlot(date) ? '' : tomorrowHtml(date)}`,
+    ${currentSlot(date) ? '' : tomorrowHtml(date)}
+    ${dayExtrasHtml(date)}`,
+  paused: (date) => `
+    ${pausedCardHtml(date)}
+    ${tasksHtml(date)}
+    ${tomorrowHtml(date)}`,
   after: afterCardHtml,
 };
 
@@ -165,6 +233,11 @@ function renderHome() {
   bindWelcome();
   onClick('[data-list]', ({ dataset }) => openList(dataset.list));
   onClick('[data-new-diet]', openImport);
+  onClick('[data-cook]', ({ dataset }) => openCooking(mealOf(date, dataset.cook)));
+  onClick('[data-cook-running]', () => openCooking());
+  onClick('[data-end-pause]', () => changeWithUndo('Si riparte', () => endPauseNow(date)));
+  onClick('#open-values', () => openValues(date));
+  bindDayExtras(date);
   onClick('[data-finish]', ({ dataset }) => {
     toggleMeal(date, dataset.finish);
     render();

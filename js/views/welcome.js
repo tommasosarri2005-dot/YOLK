@@ -7,7 +7,7 @@ import { openImport } from './import-diet.js';
 
 export const welcomeHtml = () => `
   <div class="featured welcome">
-    ${eggHtml([true, true, true, true], 'Uovo')}
+    ${eggHtml(['done'], 'Uovo')}
     <h2>Carica la tua dieta</h2>
     <p>Incolla il testo o scegli un file: YOLK prepara i pasti di ogni giorno e la spesa di ogni settimana.</p>
     <button class="featured-action" data-import>Carica la dieta</button>

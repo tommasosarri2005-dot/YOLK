@@ -3,6 +3,7 @@
  * Le schermate si registrano qui, così nessuna deve conoscere le altre.
  */
 import { $, $$, markActive } from './dom.js';
+import { dismissAction } from './toast.js';
 
 const TAB_ORDER = ['home', 'week', 'shopping', 'diet'];
 
@@ -22,6 +23,7 @@ export function registerViews(tabs) {
 }
 
 export function render() {
+  dismissAction();
   views[currentTab].render();
   requestAnimationFrame(moveTabPill);
 }

@@ -126,3 +126,110 @@
   font-size: 14px;
   margin-top: 16px;
 }
+.yolk-slice.is-skipped {
+  fill: #b9bcc4;
+}
+.featured-actions {
+  display: flex;
+  gap: 10px;
+}
+.featured-actions .is-light {
+  margin-top: 18px;
+}
+.featured-action.is-light svg {
+  color: var(--on-accent);
+}
+
+/* ---------- Avvisi e valori ---------- */
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 18px;
+  margin-bottom: 12px;
+  text-align: left;
+}
+.banner span {
+  flex: 1;
+}
+.banner svg,
+.notice-line svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--yolk);
+}
+.notice-line {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 14px 18px;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+.notice-line b {
+  display: block;
+  color: var(--text);
+}
+.value-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-bottom: 8px;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+}
+.value-line.is-centered {
+  justify-content: center;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+}
+.value-line svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+/* ---------- Acqua e com'è andata ---------- */
+
+.water {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  padding: 10px;
+}
+.glass {
+  height: 52px;
+  display: grid;
+  place-items: center;
+}
+.glass svg {
+  width: 26px;
+  height: 30px;
+  fill: var(--surface-raised);
+  stroke: #4a4a54;
+  stroke-width: 1.5;
+}
+.glass.is-full svg {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.feeling {
+  margin-bottom: 18px;
+}
+.feeling > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+.feeling > div:first-child span {
+  font-size: 13px;
+  color: var(--text-muted);
+}

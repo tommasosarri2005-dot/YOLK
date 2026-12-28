@@ -11,11 +11,22 @@ Le date sono testo `AAAA-MM-GG`. La giornata cambia alle 4 del mattino, così lo
 | `done` | Pasti spuntati: `{ data: ["breakfast", "lunch"] }` |
 | `prepared` | Cose preparate: `{ data: ["thaw", "eggs"] }` |
 | `changes` | Pasti cambiati per un giorno solo: `{ data: { dinner: pasto } }` |
-| `bought` | Spesa fatta: `{ lunedì: { chicken: { amount, label } } }` |
-| `stock` | Scorte scritte a mano: `{ chicken: { monday, amount } }` |
+| `movedDays` | Giornate scambiate: `{ data: data da cui prende pasti e allenamento }` |
+| `pauses` | Pause: `[{ start, end, reason, added }]`; `added` sono i giorni aggiunti alla fine |
+| `eaten` | Fuori programma: `{ data: [{ id, text, meal }] }` |
+| `diary` | Com'è andata: `{ data: { hunger, energy, note } }`, da 1 a 5 |
+| `water` | Bicchieri d'acqua: `{ data: 6 }` |
+| `savedMeals` | Pasti salvati: `[{ id, name, meal }]` |
+| `bought` | Spesa fatta: `{ lunedì: { chicken: { amount, label, cost } } }` |
+| `stock` | Scorte contate prima della prima settimana: `{ chicken: { monday, amount } }` |
+| `counts` | Scorte contate durante la dieta: `{ chicken: { date, amount, slots, bought } }` |
+| `prices` | Prezzi: `{ chicken: { value, amount } }`, euro per quella quantità |
 | `extras` | Aggiunte alla lista: `[{ id, week, name, isDone }]` |
 | `foods` | Alimenti nuovi e modifiche al catalogo `js/data/foods.js` |
-| `settings` | Giorno della spesa (domenica = 0), avvisi chiusi, ultimo backup |
+| `avoided` | Alimenti che non si mangiano: `["cod"]` |
+| `settings` | Giorno e ora della spesa, orari dei pasti, acqua, ordine dei reparti, ultimo backup |
+
+In `counts`, `slots` sono i pasti di quel giorno già mangiati al momento del conto e `bought` quanto era già stato comprato: così dopo si aggiunge e si toglie solo quello che è successo dopo.
 
 ## La dieta
 
@@ -24,13 +35,17 @@ Le date sono testo `AAAA-MM-GG`. La giornata cambia alle 4 del mattino, così lo
   name: 'La mia dieta',
   start: '2027-01-04',
   end: '2027-02-04',
-  week: [ /* 7 giorni, da lunedì a domenica */
-    { training: 'Palestra', kcal: 1800, protein: 140, meals: { lunch: pasto } },
+  weeks: [ /* di solito una; se sono di più si alternano */
+    [ /* 7 giorni, da lunedì a domenica */
+      { training: 'Palestra', kcal: 1800, protein: 140, meals: { lunch: pasto } },
+    ],
   ],
 }
 ```
 
-`kcal` e `protein` sono quelli scritti nella dieta, oppure `null`. L'app non li calcola: se un pasto cambia, i valori di quel giorno spariscono.
+`kcal` e `protein` sono quelli scritti nella dieta, oppure `null`: allora l'app li stima dai valori in `js/data/nutrition.js` e li mostra con "≈". Cambiando un pasto della settimana tipo tornano `null`; cambiandolo per un giorno solo si aggiunge o si toglie la differenza stimata.
+
+Fino alla versione 4 c'era una settimana sola, in `week`: `js/state.js` la converte all'apertura.
 
 ## Un pasto
 
@@ -47,7 +62,7 @@ Le date sono testo `AAAA-MM-GG`. La giornata cambia alle 4 del mattino, così lo
 }
 ```
 
-I pasti senza quantità hanno `kind` (`note`, `free` per lo sgarro, `out` per "fuori casa"), il loro `text` e `items` vuoto.
+I pasti senza quantità hanno `kind` (`note`, `free` per lo sgarro, `out` per "fuori casa", `skip` se saltato), il loro `text` e `items` vuoto.
 
 ## Quantità
 

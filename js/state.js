@@ -2,11 +2,9 @@
  * I dati dell'app: un solo oggetto, salvato per intero nel localStorage.
  * Il significato di ogni campo è spiegato in docs/dati.md.
  */
-import { DEFAULT_SHOP_DAY, STORAGE_KEY } from './config.js';
+import { DEFAULT_SETTINGS, STORAGE_KEY } from './config.js';
 import { STARTER_DIET } from './data/starter-diet.js';
-import { clone } from './utils/objects.js';
-
-const isObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+import { clone, isObject } from './utils/objects.js';
 
 export function createEmptyState() {
   return {
@@ -15,16 +13,58 @@ export function createEmptyState() {
     done: {},
     prepared: {},
     changes: {},
+    movedDays: {},
+    pauses: [],
+    eaten: {},
+    diary: {},
+    water: {},
+    savedMeals: [],
     bought: {},
     stock: {},
+    counts: {},
+    prices: {},
     extras: [],
     foods: {},
-    settings: { shopDay: DEFAULT_SHOP_DAY, since: Date.now() },
+    avoided: [],
+    settings: { ...clone(DEFAULT_SETTINGS), since: Date.now() },
   };
 }
 
 /** Al primo avvio c'è già la dieta di partenza. */
-const createFirstState = () => ({ ...createEmptyState(), diet: clone(STARTER_DIET) });
+const createFirstState = () => ({ ...createEmptyState(), diet: readDiet(clone(STARTER_DIET)) });
+
+/* ---------- Dati di versioni vecchie o rovinati ---------- */
+
+const isMeal = (meal) => isObject(meal) && Array.isArray(meal.items);
+const isWeek = (week) =>
+  Array.isArray(week) && week.length === 7 && week.every((day) => isObject(day?.meals));
+
+/** Fino alla versione 4 una dieta aveva una settimana sola, in `week`. */
+function readDiet(diet) {
+  if (!isObject(diet)) return null;
+  const { week, weeks = [week], ...details } = diet;
+  const isValid = Array.isArray(weeks) && weeks.length > 0 && weeks.every(isWeek);
+  return isValid && details.start <= details.end ? { ...details, weeks } : null;
+}
+
+/** Tiene solo le voci fatte come devono essere. */
+const keepValid = (record, isValid) =>
+  Object.fromEntries(Object.entries(record).filter(([, value]) => isValid(value)));
+
+const VALID_ENTRIES = {
+  done: Array.isArray,
+  prepared: Array.isArray,
+  changes: (day) => isObject(day) && Object.values(day).every(isMeal),
+  movedDays: (date) => typeof date === 'string',
+  eaten: (list) => Array.isArray(list) && list.every(({ meal }) => isMeal(meal)),
+  diary: isObject,
+  water: Number.isFinite,
+  bought: isObject,
+  stock: isObject,
+  counts: isObject,
+  prices: isObject,
+  foods: isObject,
+};
 
 /** Aggiunge i campi mancanti nei dati salvati da versioni più vecchie e scarta quelli rovinati. */
 function withDefaults(saved) {
@@ -33,10 +73,10 @@ function withDefaults(saved) {
   for (const [key, fallback] of Object.entries(createEmptyState())) {
     const isValid = Array.isArray(fallback) ? Array.isArray(state[key]) : isObject(state[key]);
     if (!isValid) state[key] = fallback;
+    else if (VALID_ENTRIES[key]) state[key] = keepValid(state[key], VALID_ENTRIES[key]);
   }
-  if (state.diet && (!Array.isArray(state.diet.week) || state.diet.week.length !== 7)) {
-    state.diet = null;
-  }
+  state.diet = readDiet(state.diet);
+  state.previousDiet = readDiet(state.previousDiet);
   state.settings = { ...createEmptyState().settings, ...state.settings };
   return state;
 }

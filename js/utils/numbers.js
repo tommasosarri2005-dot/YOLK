@@ -29,3 +29,8 @@ export const sum = (list, pick = (item) => item) =>
   list.reduce((total, item) => total + pick(item), 0);
 
 export const average = (list) => (list.length ? sum(list) / list.length : null);
+
+export const roundTo = (value, step) => Math.round(value / step) * step;
+
+/** 38.5 -> "38,50 €" */
+export const formatMoney = (value) => `${value.toFixed(2).replace('.', ',')} €`;

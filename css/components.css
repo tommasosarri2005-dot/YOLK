@@ -170,15 +170,6 @@
   margin-bottom: 14px;
   line-height: 1.4;
 }
-.button-pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 22px;
-}
-.button-pair .button {
-  margin: 0;
-}
 .small-button {
   min-height: 40px;
   padding: 0 14px;
@@ -265,9 +256,6 @@
 .sheet-actions {
   margin-top: 18px;
 }
-.sheet .button-pair {
-  margin-bottom: 4px;
-}
 textarea {
   display: block;
   line-height: 1.45;
@@ -323,4 +311,25 @@ input[type='date'] {
 .back-button svg {
   width: 22px;
   height: 22px;
+}
+.toast.has-action {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px 18px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  pointer-events: auto;
+  white-space: normal;
+}
+.toast button {
+  min-height: 44px;
+  padding: 0 14px;
+  font-weight: 800;
+  text-decoration: underline;
+}
+input[type='search'],
+input[type='time'] {
+  -webkit-appearance: none;
+  appearance: none;
 }

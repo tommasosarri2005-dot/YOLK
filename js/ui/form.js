@@ -31,6 +31,17 @@ export const selectHtml = ({ id, label, options, active }) => `
     </select>
   </label>`;
 
+export const segmentedHtml = (name, options, active) => `
+  <div class="segmented">
+    ${options.map(([value, text]) => `<button data-${name}="${value}" class="${value === active ? 'is-active' : ''}">${text}</button>`).join('')}
+  </div>`;
+
+export const switchHtml = (id, label, isOn) => `
+  <div class="switch-row">
+    <span>${label}</span>
+    <button class="switch ${isOn ? 'is-active' : ''}" id="${id}" role="switch" aria-checked="${isOn}" aria-label="${label}"></button>
+  </div>`;
+
 /* ---------- Numero grande con i pulsanti rapidi ---------- */
 
 /** `steps` sono testi come "−50" o "+100". */
@@ -40,7 +51,7 @@ export const bigInputHtml = ({ id, value, unit, label, steps }) => `
     <span>${unit}</span>
   </div>
   <div class="quick-steps">
-    ${steps.map((step) => `<button class="numeric" data-quick-step="${step}">${step > 0 ? '+' : '−'}${Math.abs(step)}</button>`).join('')}
+    ${steps.map((step) => `<button class="numeric" data-quick-step="${step}">${step > 0 ? '+' : '−'}${formatNumber(Math.abs(step))}</button>`).join('')}
   </div>`;
 
 /** Ogni tocco somma il passo al numero scritto, senza scendere sotto zero. */

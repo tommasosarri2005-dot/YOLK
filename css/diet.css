@@ -22,34 +22,79 @@
   font-size: 14px;
   color: var(--text-muted);
 }
-.week-columns {
-  display: flex;
-  justify-content: space-around;
-  gap: 8px;
-  overflow-x: auto;
+.card.list + .button {
+  margin-top: 12px;
 }
-.week-column {
+
+/* ---------- Andamento ---------- */
+
+.day-calendar {
+  display: grid;
+  gap: 6px;
+}
+.calendar-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
   text-align: center;
+}
+.calendar-week.is-head {
   font-size: 13px;
-}
-.week-column span {
-  display: block;
+  font-weight: 600;
   color: var(--text-muted);
-  white-space: nowrap;
 }
-.column {
-  position: relative;
-  width: 26px;
-  height: 84px;
-  margin: 0 auto 8px;
-  border-radius: 13px;
+.day-cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  max-height: 44px;
+  width: 100%;
+  border-radius: 12px;
   background: var(--surface-raised);
-  overflow: hidden;
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 600;
 }
-.column i {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+.day-cell.is-level-0 {
+  color: var(--text-muted);
+}
+.day-cell.is-level-1 {
+  background: rgba(255, 194, 26, 0.25);
+}
+.day-cell.is-level-2 {
+  background: rgba(255, 194, 26, 0.55);
+}
+.day-cell.is-level-3 {
   background: var(--yolk);
+  color: var(--on-accent);
+}
+.day-cell.is-future {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-muted);
+}
+.day-cell.is-paused {
+  background: none;
+  color: #55555e;
+}
+.day-cell.is-today {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.bars {
+  display: grid;
+  gap: 14px;
+}
+.bars > div {
+  display: grid;
+  grid-template-columns: 104px 1fr 44px;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+.bars .bar {
+  margin: 0;
+}
+.bars b {
+  text-align: right;
 }

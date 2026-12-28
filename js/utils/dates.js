@@ -1,5 +1,5 @@
 /** Le date sono salvate come testo "AAAA-MM-GG", nel fuso orario del telefono. */
-import { DAY_MS, DAY_STARTS_AT_HOUR } from '../config.js';
+import { DAY_MS, DAY_STARTS_AT_HOUR, SECOND_MS } from '../config.js';
 
 export const MONTHS = [
   'gennaio',
@@ -100,4 +100,27 @@ export function rangeText(start, end) {
 export function inDaysText(count) {
   if (count === 0) return 'oggi';
   return count === 1 ? 'domani' : `tra ${count} giorni`;
+}
+
+/** 13.5 -> "13:30"; le 24 si scrivono "00:00" */
+export function hourText(hour) {
+  const minutes = Math.round(hour * 60) % (24 * 60);
+  return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+}
+
+/** "00:30" -> 24.5, perché prima delle 4 è ancora la sera prima; `null` se non è un orario. */
+export function parseHour(text) {
+  const [, hours, minutes] = text.match(/^(\d{2}):(\d{2})/) || [];
+  if (!hours) return null;
+  const hour = Number(hours) + Number(minutes) / 60;
+  return hour < DAY_STARTS_AT_HOUR ? hour + 24 : hour;
+}
+
+/** Conto alla rovescia, "1:30" oppure "1:05:00". */
+export function countdown(ms) {
+  const seconds = Math.ceil(Math.max(0, ms) / SECOND_MS);
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  const rest = pad(seconds % 60);
+  return hours ? `${hours}:${pad(minutes)}:${rest}` : `${minutes}:${rest}`;
 }

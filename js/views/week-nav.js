@@ -1,12 +1,12 @@
 /** Il passaggio da una settimana all'altra, uguale in Settimana e Spesa. */
 import { ICONS } from '../data/icons.js';
-import { weekDietDates } from '../domain/calendar.js';
+import { weekRangeDates } from '../domain/calendar.js';
 import { onClick } from '../ui/dom.js';
 import { rangeText } from '../utils/dates.js';
 
 /** Le date della dieta in quella settimana, "4 – 10 gen". */
 export function weekRangeText(monday) {
-  const dates = weekDietDates(monday);
+  const dates = weekRangeDates(monday);
   return rangeText(dates[0], dates.at(-1));
 }
 

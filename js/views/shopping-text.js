@@ -28,6 +28,7 @@ const freezerText = (row) => {
 
 /** La riga piccola sotto il nome del prodotto. */
 export function noteText(row) {
+  if (row.bought && !row.uses.length) return 'non serve più in questa settimana';
   if (row.bought && row.missing > 0) return 'ne serve ancora: hai cambiato i pasti';
   const isPacked = row.purchase?.packs.length > 0;
   const notes = [
@@ -42,14 +43,25 @@ export function noteText(row) {
   return notes.join(' · ');
 }
 
-/** I prodotti divisi per reparto, nell'ordine del supermercato. */
+/** I reparti nell'ordine scelto nelle impostazioni; quelli non spostati restano in coda. */
+export function sortedAisles() {
+  const position = ({ id }) => {
+    const index = state.settings.aisles.indexOf(id);
+    return index < 0 ? AISLES.length : index;
+  };
+  return [...AISLES].sort((a, b) => position(a) - position(b));
+}
+
+/** I prodotti divisi per reparto. */
 export const groupByAisle = (rows) =>
-  AISLES.map((aisle) => ({
-    ...aisle,
-    rows: rows
-      .filter(({ food }) => food.aisle === aisle.id)
-      .sort((a, b) => a.food.name.localeCompare(b.food.name, 'it')),
-  })).filter((aisle) => aisle.rows.length);
+  sortedAisles()
+    .map((aisle) => ({
+      ...aisle,
+      rows: rows
+        .filter(({ food }) => food.aisle === aisle.id)
+        .sort((a, b) => a.food.name.localeCompare(b.food.name, 'it')),
+    }))
+    .filter((aisle) => aisle.rows.length);
 
 /** La lista come testo, solo con quello che manca. */
 export function listAsText(monday, rows) {

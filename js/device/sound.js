@@ -13,7 +13,9 @@ function getAudio() {
 
 export function unlockAudio() {
   try {
-    getAudio().resume();
+    getAudio()
+      .resume()
+      .catch(() => {});
   } catch {
     // Senza audio l'app funziona lo stesso.
   }
@@ -35,7 +37,8 @@ function playNote({ delay, frequency }) {
 
 export function beep() {
   try {
-    getAudio();
+    // Tornando da un'altra app iOS lascia l'audio in pausa.
+    unlockAudio();
     NOTES.forEach(playNote);
   } catch {
     // Senza audio l'app funziona lo stesso.

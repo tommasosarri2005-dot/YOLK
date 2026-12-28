@@ -27,7 +27,7 @@ import { isInstalled } from '../ui/viewport.js';
 import { addDays, daysBetween, inDaysText, longDate, today } from '../utils/dates.js';
 import { capitalize, countText, escapeHtml, listText } from '../utils/text.js';
 import { dayValuesText } from './amounts.js';
-import { cookingTitle, openCooking } from './cook-sheet.js';
+import { cookingTitle, openCooking, openRunning } from './cook-sheet.js';
 import { bindDayExtras, dayExtrasHtml } from './day-extras.js';
 import { mainHeaderHtml } from './header.js';
 import { openImport } from './import-diet.js';
@@ -201,7 +201,6 @@ const PHASES = {
     <div class="section-title">Il primo giorno</div>
     ${mealListHtml(state.diet.start, { canCheck: false })}`,
   during: (date) => `
-    ${cookingBannerHtml()}
     ${nowCardHtml(date)}
     ${urgentHtml()}
     ${avoidedHtml()}
@@ -226,6 +225,7 @@ function renderHome() {
     ${mainHeaderHtml(capitalize(longDate(date)), settingsButton)}
     ${installHintHtml()}
     ${backupReminderHtml()}
+    ${cookingBannerHtml()}
     ${phase === 'none' ? welcomeHtml() : PHASES[phase](date)}`);
 
   bindMeals();
@@ -234,7 +234,7 @@ function renderHome() {
   onClick('[data-list]', ({ dataset }) => openList(dataset.list));
   onClick('[data-new-diet]', openImport);
   onClick('[data-cook]', ({ dataset }) => openCooking(mealOf(date, dataset.cook)));
-  onClick('[data-cook-running]', () => openCooking());
+  onClick('[data-cook-running]', openRunning);
   onClick('[data-end-pause]', () => changeWithUndo('Si riparte', () => endPauseNow(date)));
   onClick('#open-values', () => openValues(date));
   bindDayExtras(date);

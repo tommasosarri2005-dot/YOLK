@@ -1,7 +1,13 @@
 /** Come cucinare un pasto: cosa mettere sul fuoco prima perché sia tutto pronto insieme. */
+import { MINUTE_MS } from '../config.js';
 import { COOKING_STYLES } from '../data/cooking.js';
+import { save, state } from '../state.js';
 import { tidy } from '../utils/numbers.js';
+import { clone } from '../utils/objects.js';
 import { getFood } from './foods.js';
+
+/** Dopo questi minuti dalla fine una cottura rimasta aperta è stata dimenticata. */
+const FORGOTTEN_AFTER = 15;
 
 /** La cottura di un ingrediente: quella scritta nella dieta ("sode", "al forno") o la solita. */
 function cookingOf({ food: id, how = '' }) {
@@ -59,3 +65,31 @@ export function cookingPlan(meal, portions = 1) {
 }
 
 export const needsCooking = (meal) => meal.items.some((item) => cookingOf(item));
+
+/* ---------- La cottura in corso ---------- */
+
+/** Resta nei dati salvati: se il telefono chiude l'app, al ritorno il tempo è ancora giusto. */
+export function startCooking(meal, portions) {
+  state.cooking = { meal: clone(meal), portions, startedAt: Date.now() };
+  save();
+}
+
+export function stopCooking() {
+  state.cooking = {};
+  save();
+}
+
+/**
+ * La cottura in corso, oppure `null` se non c'è o è stata dimenticata.
+ * `minutes` sono quelli passati, `due` quanti avvisi sono già scattati: uno per ogni ingrediente
+ * da mettere sul fuoco e uno quando è tutto pronto.
+ */
+export function runningCooking() {
+  const { meal, portions, startedAt } = state.cooking;
+  if (!meal) return null;
+  const plan = cookingPlan(meal, portions);
+  const minutes = (Date.now() - startedAt) / MINUTE_MS;
+  if (minutes < 0 || minutes > plan.total + FORGOTTEN_AFTER) return null;
+  const started = plan.steps.filter(({ startsAt }) => startsAt <= minutes).length;
+  return { meal, plan, minutes, due: started + (minutes >= plan.total ? 1 : 0) };
+}

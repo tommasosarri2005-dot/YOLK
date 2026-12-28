@@ -558,3 +558,22 @@ test('un’impostazione rovinata torna a quella di partenza, le altre restano', 
   const { times, aisles, shopDay, prepHour, hidesBought } = store.state.settings;
   assert.deepEqual([times, aisles, shopDay, prepHour, hidesBought], [{}, [], 0, 17, true]);
 });
+
+test('la cottura in corso si ritrova riaprendo l’app e si chiude da sola se dimenticata', () => {
+  setNow('2027-01-05T20:00');
+  cooking.startCooking(meal('90 g penne'), 2);
+  const { total } = cooking.runningCooking().plan;
+  store.replaceState(JSON.parse(localStorage.getItem('yolk-v1')));
+  setNow('2027-01-05T20:03');
+  const running = cooking.runningCooking();
+  assert.equal(running.minutes, 3);
+  assert.equal(running.plan.steps[0].item.amount, 180);
+  Date.now = (
+    (start) => () =>
+      start + (total + 16 - 3) * 60000
+  )(Date.now());
+  assert.equal(cooking.runningCooking(), null);
+  cooking.stopCooking();
+  store.replaceState({ ...store.state, cooking: { meal: 'x', portions: 1, startedAt: 1 } });
+  assert.deepEqual(store.state.cooking, {});
+});

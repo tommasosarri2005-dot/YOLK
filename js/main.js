@@ -1,6 +1,7 @@
 /** Punto di partenza: collega le schermate e disegna. */
 import { registerServiceWorker } from './device/service-worker.js';
 import { MINUTE_MS } from './config.js';
+import { runningCooking } from './domain/cooking.js';
 import { currentSlot } from './domain/meals.js';
 import { onSaveError, save, state } from './state.js';
 import { today } from './utils/dates.js';
@@ -8,6 +9,7 @@ import { registerViews, render } from './ui/router.js';
 import { isSheetOpen } from './ui/sheet.js';
 import { toast } from './ui/toast.js';
 import { watchViewport } from './ui/viewport.js';
+import { followCooking } from './views/cook-sheet.js';
 import { dietView } from './views/diet.js';
 import { homeView } from './views/home.js';
 import { shoppingView } from './views/shopping.js';
@@ -42,4 +44,5 @@ protectStorage();
 registerViews({ home: homeView, week: weekView, shopping: shoppingView, diet: dietView });
 render();
 followClock();
-registerServiceWorker(() => !isBusy());
+followCooking();
+registerServiceWorker(() => !isBusy() && !runningCooking());

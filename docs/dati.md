@@ -19,6 +19,7 @@ Le date sono testo `AAAA-MM-GG`. La giornata cambia alle 4 del mattino, così lo
 | `savedMeals` | Pasti salvati: `[{ id, name, meal }]` |
 | `bought` | Spesa fatta: `{ lunedì: { chicken: { amount, label, cost } } }` |
 | `stock` | Scorte contate prima della prima settimana: `{ chicken: { monday, amount } }` |
+| `cooking` | Il pasto sul fuoco, vuoto se non si cucina: `{ meal, portions, startedAt }` |
 | `counts` | Scorte contate durante la dieta: `{ chicken: { date, amount, slots, bought } }` |
 | `prices` | Prezzi: `{ chicken: { value, amount } }`, euro per quella quantità |
 | `extras` | Aggiunte alla lista: `[{ id, week, name, isDone }]` |

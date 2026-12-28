@@ -19,6 +19,7 @@ export function createEmptyState() {
     diary: {},
     water: {},
     savedMeals: [],
+    cooking: {},
     bought: {},
     stock: {},
     counts: {},
@@ -46,6 +47,12 @@ function readDiet(diet) {
   const isValid = Array.isArray(weeks) && weeks.length > 0 && weeks.every(isWeek);
   return isValid && details.start <= details.end ? { ...details, weeks } : null;
 }
+
+/** La cottura in corso, oppure niente. */
+const readCooking = (cooking) =>
+  isMeal(cooking.meal) && [cooking.portions, cooking.startedAt].every(Number.isFinite)
+    ? cooking
+    : {};
 
 /** Un'impostazione rovinata torna al valore di partenza, le altre restano. */
 function readSettings(settings) {
@@ -86,6 +93,7 @@ function withDefaults(saved) {
   }
   state.diet = readDiet(state.diet);
   state.previousDiet = readDiet(state.previousDiet);
+  state.cooking = readCooking(state.cooking);
   state.settings = readSettings(state.settings);
   return state;
 }

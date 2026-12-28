@@ -3,7 +3,13 @@ import { MINUTE_MS } from '../config.js';
 import { ICONS } from '../data/icons.js';
 import { beep, unlockAudio } from '../device/sound.js';
 import { keepScreenOn, letScreenSleep } from '../device/wake-lock.js';
-import { cookedWeight, cookingPlan } from '../domain/cooking.js';
+import {
+  cookedWeight,
+  cookingPlan,
+  runningCooking,
+  startCooking,
+  stopCooking,
+} from '../domain/cooking.js';
 import { mealTitle } from '../domain/meal-text.js';
 import { $, onClick } from '../ui/dom.js';
 import { render } from '../ui/router.js';
@@ -15,13 +21,14 @@ import { ingredientParts } from './ingredients.js';
 const MAX_PORTIONS = 8;
 const TICK_MS = 500;
 
-/** La cottura in corso: resta anche chiudendo la finestra, finché l'app è aperta. */
-let session = null;
-let portions = 1;
 let timer = 0;
+/** Quanti avvisi hanno già suonato. */
+let announced = 0;
 
-export const cookingTitle = () => (session ? mealTitle(session.meal) : '');
-const elapsed = () => (Date.now() - session.startedAt) / MINUTE_MS;
+export function cookingTitle() {
+  const running = runningCooking();
+  return running ? mealTitle(running.meal) : '';
+}
 
 /* ---------- Testi ---------- */
 
@@ -53,8 +60,9 @@ const coldHtml = (items) =>
 
 /* ---------- La finestra ---------- */
 
-export function openCooking(meal) {
-  if (session) {
+/** Se c'è già qualcosa sul fuoco si apre quello. */
+export function openCooking(meal, portions = 1) {
+  if (runningCooking()) {
     openRunning();
     return;
   }
@@ -72,23 +80,26 @@ export function openCooking(meal) {
     ${portions > 1 ? '<p class="meal-note">La spesa resta calcolata per te solo.</p>' : ''}
     <button class="button is-primary" id="start-cooking">Inizia a cucinare</button>`);
   onClick('[data-portion]', ({ dataset }) => {
-    portions = Math.min(MAX_PORTIONS, Math.max(1, portions + Number(dataset.portion)));
-    openCooking(meal);
+    const next = portions + Number(dataset.portion);
+    openCooking(meal, Math.min(MAX_PORTIONS, Math.max(1, next)));
   });
   onClick('#start-cooking', () => {
     unlockAudio();
-    keepScreenOn();
-    const announced = plan.steps.filter(({ startsAt }) => startsAt <= 0).length;
-    session = { meal, plan, startedAt: Date.now(), announced };
-    clearInterval(timer);
-    timer = setInterval(tick, TICK_MS);
+    startCooking(meal, portions);
+    followCooking();
     render();
     openRunning();
   });
 }
 
-function openRunning() {
-  const { meal, plan } = session;
+export function openRunning() {
+  const running = runningCooking();
+  if (!running) {
+    render();
+    return;
+  }
+  const { meal, plan } = running;
+  unlockAudio();
   openSheet(`
     <h3>${escapeHtml(mealTitle(meal))}</h3>
     <div class="cook-clock"><b class="numeric" id="cook-clock"></b><span id="cook-next"></span></div>
@@ -96,35 +107,46 @@ function openRunning() {
     ${coldHtml(plan.cold)}
     <button class="button" id="stop-cooking">Finito</button>`);
   onClick('#stop-cooking', () => {
-    stopCooking();
+    endCooking();
     closeSheet();
     render();
   });
-  draw();
+  draw(running);
 }
 
-function stopCooking() {
+/* ---------- Il tempo che scorre ---------- */
+
+/** Segue la cottura in corso, anche quella rimasta da prima che l'app venisse chiusa. */
+export function followCooking() {
+  const running = runningCooking();
+  if (!running) return;
+  announced = running.due;
+  keepScreenOn();
   clearInterval(timer);
-  session = null;
+  timer = setInterval(tick, TICK_MS);
+}
+
+function endCooking() {
+  clearInterval(timer);
+  stopCooking();
   letScreenSleep();
 }
 
 /** "Tra 4:30 metti: 200 g spinaci" */
-function nextText(minutes) {
-  const { plan } = session;
+function nextText({ plan, minutes }) {
   const next = plan.steps.find(({ startsAt }) => startsAt > minutes);
   if (!next) return minutes < plan.total ? 'È tutto sul fuoco' : 'Pronto in tavola';
   const { amount, name } = ingredientParts(next.item);
   return `Tra ${countdown((next.startsAt - minutes) * MINUTE_MS)} metti ${amount} ${name}`;
 }
 
-function draw() {
-  const minutes = elapsed();
+function draw(running) {
   const clock = $('#cook-clock');
   if (!clock || !isSheetOpen()) return;
-  clock.textContent = countdown(Math.max(0, session.plan.total - minutes) * MINUTE_MS);
-  $('#cook-next').textContent = nextText(minutes);
-  session.plan.steps.forEach(({ startsAt }, index) => {
+  const { plan, minutes } = running;
+  clock.textContent = countdown(Math.max(0, plan.total - minutes) * MINUTE_MS);
+  $('#cook-next').textContent = nextText(running);
+  plan.steps.forEach(({ startsAt }, index) => {
     const element = $(`[data-step-index="${index}"]`);
     element.classList.toggle('is-started', startsAt <= minutes);
   });
@@ -132,13 +154,14 @@ function draw() {
 
 /** Suona quando tocca a un altro ingrediente e quando è tutto pronto. */
 function tick() {
-  const minutes = elapsed();
-  const { plan } = session;
-  const started = plan.steps.filter(({ startsAt }) => startsAt <= minutes).length;
-  const due = started + (minutes >= plan.total ? 1 : 0);
-  if (due > session.announced) {
-    session.announced = due;
-    beep();
+  const running = runningCooking();
+  if (!running) {
+    endCooking();
+    if ($('#cook-clock') && isSheetOpen()) closeSheet();
+    $('[data-cook-running]')?.remove();
+    return;
   }
-  draw();
+  if (running.due > announced) beep();
+  announced = running.due;
+  draw(running);
 }

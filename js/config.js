@@ -1,5 +1,5 @@
 /** Mostrate nelle Impostazioni. Il numero deve essere lo stesso di `sw.js`. */
-export const APP_VERSION = 6;
+export const APP_VERSION = 7;
 export const APP_DATE = '2026-12-28';
 
 /** Chiave dei dati nel localStorage. Cambiarla vuol dire perdere i dati salvati. */

@@ -21,7 +21,8 @@ export function changeWithUndo(message, change) {
   toast(text, {
     label: 'Annulla',
     onClick() {
-      replaceState(before);
+      // Chi annulla una modifica non vuole perdere il timer di quello che ha sul fuoco.
+      replaceState({ ...before, cooking: state.cooking });
       save();
       render();
     },

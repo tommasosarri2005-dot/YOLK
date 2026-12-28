@@ -1,0 +1,185 @@
+/**
+ * Un pasto si scrive come in una dieta: "90 g penne + 200 g petto di pollo + 10 g olio EVO".
+ * Qui il testo diventa dati e viceversa.
+ *
+ * Un pasto è `{ label?, dish?, items }` oppure, quando non ci sono quantità da pesare,
+ * `{ kind: 'note' | 'free' | 'out', text, items: [] }`.
+ */
+import { formatNumber, parseNumber } from '../utils/numbers.js';
+import { normalizeText } from '../utils/text.js';
+import { createFood, dietName, getFood, matchFood } from './foods.js';
+
+const LABEL =
+  /^((?:pre|post)[\s-]*(?:palestra|allenamento|workout)|ore\s*\d{1,2}[:.]\d{2})\s*:\s*/i;
+const HOUR_LABEL = /^ore/i;
+const QUANTITY =
+  /^(?:(.*?)\s+con\s+)?(\d+(?:[.,]\d+)?|un[oa]?)\s*(kg|grammi|gr|g|ml|cl|litri|litro|l)?\.?\s+(?:di\s+)?(.+)$/i;
+/** "petto di pollo 200 g", con la quantità in fondo. */
+const LAST_QUANTITY =
+  /^(\D.*?)[\s:(]+(\d+(?:[.,]\d+)?)\s*(kg|grammi|gr|g|ml|cl|litri|litro|l)\.?\)?$/i;
+const WITHOUT_QUANTITY = /\b(a piacere|a volonta|quanto basta|q\s*b|liber[oa])\b/g;
+const UNITS = {
+  kg: ['g', 1000],
+  g: ['g', 1],
+  gr: ['g', 1],
+  grammi: ['g', 1],
+  ml: ['ml', 1],
+  cl: ['ml', 10],
+  l: ['ml', 1000],
+  litro: ['ml', 1000],
+  litri: ['ml', 1000],
+};
+
+/** Un "+", un ";" oppure una virgola o una "e" prima di un numero: "90 g pasta e 2 uova". */
+const SEPARATOR = /^(?:\+|;|,\s+(?=\d)|\s+e\s+(?=\d))/;
+
+/** Divide gli alimenti, senza toccare quello che sta tra parentesi. */
+function splitParts(text) {
+  const parts = [''];
+  let depth = 0;
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index];
+    if (char === '(') depth++;
+    if (char === ')') depth = Math.max(0, depth - 1);
+    const [separator] = (!depth && text.slice(index).match(SEPARATOR)) || [];
+    if (separator) {
+      parts.push('');
+      index += separator.length - 1;
+    } else {
+      parts[parts.length - 1] += char;
+    }
+  }
+  return parts.map((part) => part.trim()).filter(Boolean);
+}
+
+/** "mela (180 g)" -> { name: "mela", grams: 180 } */
+function splitGrams(text) {
+  const [, grams] = text.match(/\(\s*(?:circa\s*)?(\d+(?:[.,]\d+)?)\s*g\s*\)/i) || [];
+  return { name: text.replace(/\([^)]*\)/g, ' ').trim(), grams: grams ? parseNumber(grams) : null };
+}
+
+const parseCount = (text) => (/^un/i.test(text) ? 1 : parseNumber(text));
+
+/** Porta la quantità scritta nell'unità con cui si conta l'alimento. */
+function convertAmount(food, count, unit, grams) {
+  if (food.unit === 'pz') {
+    if (!unit) return { amount: count, grams };
+    const pieces = food.pieceGrams ? count / food.pieceGrams : count;
+    return { amount: Math.max(0.5, Math.round(pieces * 2) / 2), grams: count };
+  }
+  if (unit) return { amount: count };
+  // "1 zucchina": per gli alimenti che si pesano serve il peso, altrimenti la quantità è libera.
+  return { amount: grams };
+}
+
+function createItem(match, count, unit, grams) {
+  const food = getFood(match.id);
+  const converted = convertAmount(food, count, unit, grams);
+  const item = { food: match.id, amount: converted.amount };
+  if (match.rest) item.how = match.rest;
+  const usual = food.pieceGrams ? food.pieceGrams * converted.amount : null;
+  if (converted.grams && converted.grams !== usual) item.grams = converted.grams;
+  return item;
+}
+
+/** Riconosce l'alimento; se non c'è nel catalogo resta il nome, da aggiungere al salvataggio. */
+function readItem(text, countText, unitText) {
+  const { name, grams } = splitGrams(text);
+  const [unit, factor] = UNITS[unitText?.toLowerCase()] || [null, 1];
+  const count = parseCount(countText) * factor;
+  const match = matchFood(name);
+  return match
+    ? createItem(match, count, unit, grams)
+    : { name, unit: unit || 'pz', amount: count };
+}
+
+function parseQuantity(part) {
+  const [, dish, count, unit, name] = part.match(QUANTITY) || [];
+  if (name) return { dish, item: readItem(name, count, unit) };
+  const [, lastName, lastCount, lastUnit] = part.match(LAST_QUANTITY) || [];
+  return lastName ? { item: readItem(lastName, lastCount, lastUnit) } : null;
+}
+
+/** "insalata a piacere": un alimento riconosciuto, senza quantità. */
+function parseFreeAmount(part) {
+  const text = normalizeText(splitGrams(part).name).replace(WITHOUT_QUANTITY, ' ').trim();
+  const match = matchFood(text);
+  return match && !match.rest ? { item: { food: match.id, amount: null } } : null;
+}
+
+/** @returns il pasto, oppure `null` se il testo è vuoto. Gli alimenti nuovi restano senza `food`. */
+export function parseMeal(source) {
+  const text = source.replace(/\s+/g, ' ').trim();
+  if (!text || /^[-–—]+$/.test(text)) return null;
+  const [labelText = '', label] = text.match(LABEL) || [];
+  const parts = splitParts(text.slice(labelText.length));
+  const parsed = parts.map((part) => parseQuantity(part) || parseFreeAmount(part));
+  if (!parsed.some(Boolean)) {
+    return { kind: /sgarro|liber[oa]/i.test(text) ? 'free' : 'note', text, items: [] };
+  }
+  const items = parsed.map(
+    (part, index) => part?.item || { name: parts[index], unit: 'pz', amount: null },
+  );
+  const dish = parsed.find((part) => part?.dish)?.dish;
+  const isUseful = label && !HOUR_LABEL.test(label);
+  return { ...(isUseful && { label }), ...(dish && { dish }), items };
+}
+
+export const unknownNames = (meal) =>
+  (meal?.items || []).filter((item) => !item.food).map((item) => item.name);
+
+/** Aggiunge al catalogo gli alimenti nuovi: da chiamare solo quando il pasto si salva davvero. */
+export function resolveMeal(meal) {
+  if (!meal) return null;
+  const items = meal.items.map(({ name, unit, ...item }) =>
+    item.food ? item : { ...item, food: createFood(name, unit) },
+  );
+  return { ...meal, items };
+}
+
+/* ---------- Dai dati al testo ---------- */
+
+export function itemText(item) {
+  const food = getFood(item.food);
+  const how = item.how ? ` ${item.how}` : '';
+  if (item.amount == null) return `${dietName(food)}${how} a piacere`;
+  if (food.unit !== 'pz') {
+    return `${formatNumber(item.amount)} ${food.unit} ${dietName(food)}${how}`;
+  }
+  const grams = pieceWeight(item);
+  const name = item.amount === 1 ? food.one : food.many;
+  return `${formatNumber(item.amount)} ${name}${how}${grams ? ` (${formatNumber(grams)} g)` : ''}`;
+}
+
+/** Il peso dei frutti, che si contano ma si comprano di misura diversa. */
+export function pieceWeight(item) {
+  const food = getFood(item.food);
+  if (item.grams) return item.grams;
+  return food.group === 'frutta' && item.amount ? food.pieceGrams * item.amount : null;
+}
+
+export function mealToText(meal) {
+  if (!meal) return '-';
+  if (meal.kind) return meal.text;
+  const label = meal.label ? `${meal.label}: ` : '';
+  const dish = meal.dish ? `${meal.dish} con ` : '';
+  return label + dish + meal.items.map(itemText).join(' + ');
+}
+
+/** Titolo breve, "Penne, pollo e spinaci": si leggono solo gli alimenti principali. */
+export function mealTitle(meal) {
+  if (meal.kind) {
+    return meal.text.replace(/\s*\(.*\)\s*/, '').replace(/^\p{Lu}[\p{Lu}\s]+$/u, toSentence);
+  }
+  const names = [...new Set(meal.items.map((item) => getFood(item.food).short).filter(Boolean))];
+  if (!names.length) return meal.dish || itemText(meal.items[0]);
+  const shown = names.slice(0, 3).map((name) => name.toLowerCase());
+  const list = shown.length > 1 ? `${shown.slice(0, -1).join(', ')} e ${shown.at(-1)}` : shown[0];
+  return meal.dish ? `${meal.dish} con ${list}` : list.charAt(0).toUpperCase() + list.slice(1);
+}
+
+/** "SGARRO LIBERO" -> "Sgarro libero" */
+const toSentence = (text) => text.charAt(0) + text.slice(1).toLowerCase();
+
+/** Quello che sta tra parentesi nei pasti senza quantità: "pizza o cena fuori a piacere". */
+export const mealDetail = (meal) => meal.text?.match(/\((.*)\)/)?.[1] ?? '';

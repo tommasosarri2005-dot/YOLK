@@ -1,0 +1,118 @@
+/* Spesa: avanzamento, prodotti, aggiunte e conservazione */
+
+.shop-summary {
+  background: var(--surface);
+  border-radius: 20px;
+  padding: 14px 18px 16px;
+}
+.shop-summary > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.shop-summary b {
+  white-space: nowrap;
+}
+.shop-summary span {
+  font-size: 14px;
+  color: var(--text-muted);
+  text-align: right;
+}
+.bar {
+  height: 8px;
+  margin-top: 12px;
+  border-radius: 99px;
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--yolk);
+}
+.shop-row .row-body {
+  padding-right: 6px;
+}
+.row-detail {
+  align-self: stretch;
+  flex: none;
+  max-width: 48%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 14px 0 8px;
+  font-weight: 700;
+  text-align: right;
+}
+.row-detail > svg {
+  width: 16px;
+  height: 16px;
+}
+.shop-row.is-done .row-detail {
+  color: var(--text-muted);
+}
+.shop-row.is-done .row-text b {
+  text-decoration: line-through;
+}
+.add-row {
+  padding: 8px 10px 8px 18px;
+  gap: 10px;
+}
+.add-row input {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 10px 0;
+}
+.add-row input:focus {
+  outline: none;
+}
+.add-row .icon-button {
+  background: var(--surface-raised);
+}
+.tips {
+  list-style: none;
+}
+.tips li {
+  display: flex;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+.tips li + li {
+  margin-top: 14px;
+}
+.tips svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--accent);
+}
+.tips b {
+  display: block;
+  color: var(--text);
+}
+.tip {
+  font-size: 15px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+.tip b {
+  display: block;
+  color: var(--text);
+}
+.uses {
+  list-style: none;
+  padding: 0;
+}
+.uses li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 15px;
+}

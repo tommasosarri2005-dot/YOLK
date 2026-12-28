@@ -1,0 +1,128 @@
+/* Oggi: la scheda grande con l'uovo, e gli ingredienti */
+
+.featured {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 26px;
+  padding: 22px 22px 20px;
+}
+.featured-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+.featured .kicker {
+  font-size: 15px;
+  font-weight: 700;
+  color: rgba(10, 10, 11, 0.62);
+}
+.featured h2 {
+  font-size: 30px;
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-top: 4px;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.featured p {
+  margin-top: 14px;
+  font-size: 16px;
+  color: rgba(10, 10, 11, 0.72);
+}
+.featured .egg {
+  width: 104px;
+  height: 97px;
+  margin: -4px -6px 0 0;
+}
+.featured-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 18px;
+  border-radius: 18px;
+  background: var(--on-accent);
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+}
+.featured-action svg {
+  width: 20px;
+  height: 20px;
+  color: var(--yolk);
+}
+.featured-action.is-light {
+  margin-top: 10px;
+  background: rgba(10, 10, 11, 0.08);
+  color: var(--on-accent);
+}
+.welcome .egg {
+  display: block;
+  width: 128px;
+  height: 119px;
+  margin: 0 0 8px;
+}
+
+/* ---------- Uovo ---------- */
+
+.egg {
+  flex: none;
+}
+.egg-white {
+  fill: #fff;
+}
+.yolk-slice {
+  fill: #e9e4d8;
+}
+.yolk-slice.is-done {
+  fill: var(--yolk);
+}
+.yolk-shine {
+  fill: none;
+  stroke: #ffe9a8;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+/* ---------- Ingredienti ---------- */
+
+.ingredients {
+  list-style: none;
+  padding: 0;
+  margin-top: 16px;
+}
+.ingredients li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 17px;
+}
+.ingredients b {
+  width: 66px;
+  flex: none;
+  font-weight: 800;
+}
+.sheet .ingredients {
+  margin: 0 0 14px;
+}
+.ingredients em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--yolk);
+}
+.meal-note {
+  color: var(--text-muted);
+  font-size: 15px;
+  margin-bottom: 14px;
+}
+.day-line {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 14px;
+  margin-top: 16px;
+}

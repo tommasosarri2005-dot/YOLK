@@ -125,3 +125,18 @@
 .row.is-done .row-text > span {
   color: var(--text-muted);
 }
+
+/* Telefoni piccoli, come il primo iPhone SE: più spazio ai nomi */
+@media (max-width: 340px) {
+  .check {
+    width: 48px;
+  }
+  .row-text b,
+  .row-detail {
+    font-size: 15px;
+  }
+  .row-detail {
+    gap: 4px;
+    padding-right: 10px;
+  }
+}

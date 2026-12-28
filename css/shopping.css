@@ -12,6 +12,7 @@
   gap: 12px;
 }
 .shop-summary b {
+  flex: none;
   white-space: nowrap;
 }
 .shop-summary span {

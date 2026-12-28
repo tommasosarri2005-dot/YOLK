@@ -1,10 +1,10 @@
 /** Cosa fare in cucina: conservare la spesa, scongelare, preparare in anticipo. */
 import { save, state } from '../state.js';
-import { addDays, daysBetween, mondayOf, today, weekdayName } from '../utils/dates.js';
+import { addDays, daysBetween, mondayOf } from '../utils/dates.js';
 import { sum, tidy } from '../utils/numbers.js';
 import { slotName } from '../data/slots.js';
 import { capitalize, listText } from '../utils/text.js';
-import { currentWeek, dietPhase, dietWeeks, isInDiet, shoppingDate } from './calendar.js';
+import { dietWeeks, shoppingDate } from './calendar.js';
 import { foodText, getFood } from './foods.js';
 import { mealOf, mealsOf } from './meals.js';
 import { listProgress, shoppingList } from './shopping.js';
@@ -149,17 +149,3 @@ export function togglePrepared(date, id) {
   else delete state.prepared[date];
   save();
 }
-
-/** Il prossimo giorno di spesa, per l'attesa prima dell'inizio. */
-export function nextShopping(date = today()) {
-  if (dietPhase(date) === 'after') return null;
-  const monday = dietWeeks().find((week) => shoppingDate(week) >= date);
-  return monday
-    ? { monday, date: shoppingDate(monday), weekday: weekdayName(shoppingDate(monday)) }
-    : null;
-}
-
-export const isShoppingLate = (date = today()) => {
-  const monday = currentWeek(date);
-  return isInDiet(date) && shoppingDate(monday) < date && !listProgress(monday).bought;
-};

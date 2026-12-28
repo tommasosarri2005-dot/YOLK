@@ -3,8 +3,6 @@ const round2 = (value) => Math.round(value * 100) / 100;
 /** Toglie gli errori dei decimali: 0.1 + 0.2 -> 0.3 */
 export const tidy = round2;
 
-export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-
 /** Arrotonda per eccesso, senza farsi ingannare dai decimali: (300 / 0.6) resta 500. */
 export const roundUpTo = (value, step) => Math.ceil(round2(value) / step) * step;
 

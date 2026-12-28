@@ -73,7 +73,8 @@ function renderDay() {
   const date = openDay;
   const info = dayInfo(date);
   const isComplete = isDayComplete(date);
-  const isFuture = date > today();
+  const canCheck = date <= today();
+  const hasMeals = mealsOf(date).length > 0;
   const lines = [info.training, valuesText(info)].filter(Boolean).join(' · ');
   showPage(`
     <button class="back-button" id="close-day">${ICONS.chevronLeft}Settimana</button>
@@ -84,8 +85,8 @@ function renderDay() {
       </div>
       ${dayEggHtml(date)}
     </div>
-    ${mealListHtml(date, { canCheck: !isFuture })}
-    ${isFuture ? '' : `<button class="button" id="finish-day">${isComplete ? 'Togli tutte le spunte' : 'Segna tutta la giornata'}</button>`}
+    ${mealListHtml(date, { canCheck })}
+    ${canCheck && hasMeals ? `<button class="button" id="finish-day">${isComplete ? 'Togli tutte le spunte' : 'Segna tutta la giornata'}</button>` : ''}
     ${tasksHtml(date, 'Da preparare in questo giorno')}
     ${tasksHtml(addDays(date, -1), 'Da preparare il giorno prima')}`);
 

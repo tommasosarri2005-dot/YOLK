@@ -110,6 +110,7 @@ test('settimana passata: se la lista è stata usata, le voci non spuntate non so
   buy(WEEKS[0], 'chicken');
   setNow('2027-01-12T12:00');
   assert.ok(row(WEEKS[1], 'penne').purchase, 'le penne non erano state prese');
+  assert.ok(shopping.isToBuy(row(WEEKS[0], 'penne')), 'si possono ancora spuntare');
   store.state.bought = {};
   assert.equal(row(WEEKS[1], 'penne').purchase, null, 'lista mai usata: si dà per fatta');
 });

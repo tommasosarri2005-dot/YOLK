@@ -4,7 +4,7 @@ import { DIET } from './diet.js';
 import { resetState } from './setup.js';
 
 const { state } = await import('../js/state.js');
-const { itemText, mealTitle, mealToText, parseMeal, resolveMeal, unknownNames } =
+const { itemText, mealTitle, mealToText, parseMeal, resolveMeal, unknownNames, unweighedNames } =
   await import('../js/domain/meal-text.js');
 const { dietToText, parseDiet, resolveDiet } = await import('../js/domain/diet-text.js');
 const { EXAMPLE_DIET } = await import('../js/data/example-diet.js');
@@ -59,6 +59,22 @@ test('quantità in fondo e altri modi di separare', () => {
   }
   assert.deepEqual(items('mela (180 g)'), [{ food: 'apple', amount: 1 }]);
   assert.equal(parseMeal('Mensa (primo, 2 uova)').kind, 'note');
+});
+
+test('capisce mezze porzioni, intervalli e cucchiai', () => {
+  assert.deepEqual(
+    items('mezzo avocado + 2-3 noci + n. 2 uova + 1 cucchiaio di olio + 2 cucchiaini miele'),
+    [
+      { food: 'avocado', amount: 0.5 },
+      { food: 'walnuts', amount: 15 },
+      { food: 'eggs', amount: 2 },
+      { food: 'oliveOil', amount: 10 },
+      { food: 'honey', amount: 10 },
+    ],
+  );
+  assert.deepEqual(unweighedNames(parseMeal('1 fetta di pane integrale + insalata a piacere')), [
+    'pane integrale',
+  ]);
 });
 
 test('i frutti scritti a peso diventano pezzi', () => {
@@ -139,6 +155,29 @@ test('accetta righe spezzate, "tutti i giorni" e testo senza date', () => {
   assert.equal(diet.start, undefined);
   assert.equal(parseDiet('testo qualsiasi').mealCount, 0);
   assert.equal(parseDiet('Dal 40/13/2027 al 41/13/2027').diet.start, undefined);
+});
+
+test('accetta elenchi puntati, titoli formattati e lo spuntino del mattino', () => {
+  const { diet, mealCount } = parseDiet(`## La mia dieta
+**Lunedì** - Palestra
+- **Colazione (ore 8):** 2 uova
+- Spuntino mattina: 1 mela
+**Pranzo**:
+- 90 g penne
+- 200 g petto di pollo
+  al forno
+Cena -
+150 g merluzzo
+200 g zucchine`);
+  const { meals } = diet.week[0];
+  assert.equal(diet.name, 'La mia dieta');
+  assert.equal(mealCount, 4);
+  assert.equal(meals.morning.items[0].food, 'apple');
+  assert.deepEqual(meals.lunch.items, [
+    { food: 'penne', amount: 90 },
+    { food: 'chicken', amount: 200, how: 'al forno' },
+  ]);
+  assert.equal(meals.dinner.items.length, 2);
 });
 
 test('l’esempio mostrato nell’app si legge tutto', () => {

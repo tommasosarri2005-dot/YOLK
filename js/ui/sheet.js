@@ -33,10 +33,6 @@ export function closeSheet() {
   backdrop.classList.remove('is-active');
 }
 
-export function scrollSheetToTop() {
-  sheet.scrollTop = 0;
-}
-
 /**
  * Una domanda con due o più risposte.
  * @param {{title: string, text: string, actions: Array<{label: string, style?: string, onClick?: Function}>}} options

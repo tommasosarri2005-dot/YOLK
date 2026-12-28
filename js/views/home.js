@@ -2,8 +2,7 @@
 import { ICONS } from '../data/icons.js';
 import { slotName } from '../data/slots.js';
 import { isBackupDue, snoozeBackup } from '../domain/backup.js';
-import { dayNumber, dietLength, dietPhase } from '../domain/calendar.js';
-import { nextShopping } from '../domain/kitchen.js';
+import { dayNumber, dietLength, dietPhase, dietWeeks, shoppingDate } from '../domain/calendar.js';
 import { mealTitle } from '../domain/meal-text.js';
 import { currentSlot, dayInfo, mealOf, mealsOf, toggleMeal } from '../domain/meals.js';
 import { completeDays, mealTotals, streak } from '../domain/progress.js';
@@ -92,15 +91,20 @@ function streakText() {
   return days > 1 ? `${days} giorni completi di fila.` : 'Tutti i pasti sono spuntati.';
 }
 
+function firstShoppingText(date, shopDate) {
+  if (shopDate < date) return 'Ti serve la spesa della prima settimana.';
+  const when = shopDate === date ? 'Oggi' : capitalize(longDate(shopDate));
+  return `${when} si fa la spesa per la prima settimana.`;
+}
+
 function beforeCardHtml(date) {
   const { start } = state.diet;
-  const shopping = nextShopping(date);
-  const when = shopping?.date === date ? 'Oggi' : capitalize(longDate(shopping.date));
+  const [firstWeek] = dietWeeks();
   return featuredHtml({
     kicker: capitalize(inDaysText(daysBetween(date, start))),
     title: `Si comincia ${longDate(start)}`,
-    body: `<p>${when} si fa la spesa per la prima settimana.</p>`,
-    action: actionHtml(`data-list="${shopping.monday}"`, 'Guarda la lista', ICONS.chevronRight),
+    body: `<p>${firstShoppingText(date, shoppingDate(firstWeek))}</p>`,
+    action: actionHtml(`data-list="${firstWeek}"`, 'Guarda la lista', ICONS.chevronRight),
     egg: dayEggHtml(start),
   });
 }

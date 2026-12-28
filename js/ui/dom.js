@@ -15,5 +15,4 @@ export function markActive(selector, isActive, root = document) {
   });
 }
 
-export const activeClass = (condition) => (condition ? 'is-active' : '');
 export const inputValue = (selector) => $(selector).value.trim();

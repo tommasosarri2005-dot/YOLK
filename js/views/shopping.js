@@ -80,7 +80,7 @@ function atHomeHtml(rows) {
   if (!items.length) return '';
   const lines = items.map(
     (row) => `
-      <button class="row row-body is-plain" data-food="${row.food.id}">
+      <button class="row row-body" data-food="${row.food.id}">
         <span class="row-text"><b>${escapeHtml(row.food.name)}</b><span>ne usi ${countOrWeight(row.food, row.need)}, ${row.left ? `dopo ne resta ${countOrWeight(row.food, row.left)}` : 'poi è finito'}</span></span>
         ${ICONS.chevronRight}
       </button>`,

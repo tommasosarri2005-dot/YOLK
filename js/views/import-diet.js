@@ -57,11 +57,13 @@ function defaultDates({ start, end }) {
   return { start: nextMonday, end: endAfter(nextMonday, DEFAULT_DAYS) };
 }
 
-function openPreview({ diet, mealCount, unknown, emptyDays }) {
+function openPreview({ diet, mealCount, unknown, unweighed, emptyDays }) {
   const { start, end } = defaultDates(diet);
   const notes = [
     unknown.length &&
       `Alimenti nuovi: <b>${escapeHtml(listText(unknown))}</b>. Li aggiungo; confezione e reparto si scelgono dalla spesa.`,
+    unweighed.length &&
+      `Senza peso: <b>${escapeHtml(listText(unweighed))}</b>. Saranno in lista, ma senza quantità.`,
     emptyDays.length && `Giorni senza pasti: <b>${listText(emptyDays).toLowerCase()}</b>.`,
   ].filter(Boolean);
   openSheet(`

@@ -30,7 +30,7 @@ export function mealRowHtml(date, { slot, meal }, { canCheck = true } = {}) {
   const label = [slotName(slot), meal.label && meal.label.toLowerCase()]
     .filter(Boolean)
     .join(' · ');
-  const changed = isChanged(date, slot) ? '<em>Modificato</em>' : '';
+  const changed = isChanged(date, slot) ? ' <em>Modificato</em>' : '';
   return `
     <div class="row meal-row ${isDone ? 'is-done' : ''}">
       ${canCheck ? checkHtml(isDone, `data-check-meal="${slot}" data-date="${date}"`, `${slotName(slot)} fatto`) : ''}

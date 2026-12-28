@@ -6,8 +6,8 @@ import { state } from '../state.js';
 import { addDays, today } from '../utils/dates.js';
 import { tasksOf } from './kitchen.js';
 
-/** Ora dell'avviso per ogni cosa da preparare. */
-const HOURS = { shop: '10', eggs: '18', night: '18', thaw: '21' };
+/** Ora dell'avviso per ogni cosa da preparare: tutto prima di uscire per la palestra. */
+const HOURS = { shop: '10', eggs: '18', night: '18', thaw: '18' };
 const MAX_LINE = 70;
 
 const compactDate = (key) => key.replaceAll('-', '');

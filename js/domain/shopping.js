@@ -16,7 +16,7 @@ import { mealsOf } from './meals.js';
 import { planPurchase, purchaseShort } from './packs.js';
 
 /** Sotto questa quantità quello che resta non conta: sono gli arrotondamenti. */
-const CRUMBS = 0.5;
+const CRUMBS = 0.05;
 
 /* ---------- Quanto serve ---------- */
 
@@ -98,8 +98,8 @@ function simulateWeek(food, uses, lots, monday) {
   if (bought) lots.push(createLot(food, bought, monday));
 
   const missing = consume(copyLots(lots), uses);
-  const purchase = missing > CRUMBS && !isSkipped(monday) ? planPurchase(food, missing) : null;
-  if (purchase) lots.push(createLot(food, purchase.net, monday));
+  const purchase = missing > CRUMBS ? planPurchase(food, missing) : null;
+  if (purchase && !isSkipped(monday)) lots.push(createLot(food, purchase.net, monday));
   consume(lots, uses);
   const nextMonday = addDays(monday, 7);
   const kept = lots.filter((lot) => lot.amount > CRUMBS && lot.expires >= nextMonday);
@@ -119,7 +119,7 @@ function simulateWeek(food, uses, lots, monday) {
 }
 
 /** Quante settimane dura un acquisto: fino alla prima in cui lo stesso alimento va ricomprato. */
-function addDuration(rows, index, weeks) {
+function addDuration(rows, index) {
   const row = rows[index];
   if (!row || !(row.purchase || row.bought)) return;
   const later = rows.slice(index + 1);
@@ -127,7 +127,6 @@ function addDuration(rows, index, weeks) {
   const lastUse = rows.findLastIndex((other) => other?.need > 0);
   row.lastsUntilEnd = next < 0 && lastUse > index;
   row.lastsWeeks = next < 0 ? lastUse - index + 1 : next + 1;
-  row.weeksLeft = weeks.length - index;
 }
 
 /**
@@ -149,7 +148,7 @@ export function shoppingLists() {
     });
     rows.forEach((row, index) => {
       if (!row) return;
-      addDuration(rows, index, weeks);
+      addDuration(rows, index);
       lists.get(weeks[index]).push(row);
     });
   }

@@ -12,7 +12,7 @@
  * - `opened`    giorni in cui va finito dopo l'apertura, indicativi: comanda l'etichetta
  * - `frozen`    è già surgelato: va spostato in frigo la sera prima (se `thaw`)
  * - `yield`     parte che resta dopo la pulizia (0.59 = se ne butta il 41%)
- * - `pieceGrams` peso di un pezzo
+ * - `pieceGrams` peso di un pezzo, indicativo: serve per leggere "1 zucchina" o "3 noci"
  * - `group`     alimenti simili, scambiabili a parità di peso
  * - `keep`      come conservarlo; `cook` come cuocerlo
  *
@@ -138,6 +138,7 @@ export const FOODS = {
     keep: 'Vanno bene anche freschi: tolti i gambi, da 240 g ne restano circa 200.',
   }),
   zucchini: vegetable({
+    pieceGrams: 200,
     name: 'Zucchine',
     short: 'zucchine',
     aliases: ['zucchine', 'zucchina'],
@@ -145,6 +146,7 @@ export const FOODS = {
     cook: 'In padella o alla griglia, 8-10 minuti.',
   }),
   fennel: vegetable({
+    pieceGrams: 200,
     name: 'Finocchi',
     short: 'finocchi',
     aliases: ['finocchi', 'finocchio'],
@@ -163,6 +165,7 @@ export const FOODS = {
     keep: 'Meglio un cespo intero: dura tutta la settimana, le buste aperte pochi giorni.',
   }),
   potatoes: vegetable({
+    pieceGrams: 150,
     name: 'Patate',
     short: 'patate',
     aliases: ['patate', 'patata'],
@@ -174,8 +177,14 @@ export const FOODS = {
     cook: 'A spicchi in forno a 200 °C per 35-40 minuti, girandole a metà.',
     keep: 'Al buio e al fresco, non in frigo.',
   }),
-  tomatoes: vegetable({ name: 'Pomodori', short: 'pomodori', aliases: ['pomodori', 'pomodorini'] }),
+  tomatoes: vegetable({
+    pieceGrams: 100,
+    name: 'Pomodori',
+    short: 'pomodori',
+    aliases: ['pomodori', 'pomodorini'],
+  }),
   carrots: vegetable({
+    pieceGrams: 80,
     name: 'Carote',
     short: 'carote',
     aliases: ['carote', 'carota'],
@@ -196,12 +205,14 @@ export const FOODS = {
     yield: 0.65,
   }),
   peppers: vegetable({
+    pieceGrams: 200,
     name: 'Peperoni',
     short: 'peperoni',
     aliases: ['peperoni', 'peperone'],
     yield: 0.8,
   }),
   eggplant: vegetable({
+    pieceGrams: 300,
     name: 'Melanzane',
     short: 'melanzane',
     aliases: ['melanzane', 'melanzana'],
@@ -220,6 +231,7 @@ export const FOODS = {
     yield: 0.95,
   }),
   cucumber: vegetable({
+    pieceGrams: 200,
     name: 'Cetrioli',
     short: 'cetrioli',
     aliases: ['cetrioli', 'cetriolo'],
@@ -228,6 +240,7 @@ export const FOODS = {
   rocket: vegetable({ name: 'Rucola', short: 'rucola', aliases: ['rucola'], fridge: 4 }),
   chard: vegetable({ name: 'Bietole', short: 'bietole', aliases: ['bietole', 'bieta'], fridge: 4 }),
   artichokes: vegetable({
+    pieceGrams: 60,
     name: 'Carciofi',
     short: 'carciofi',
     aliases: ['carciofi', 'carciofo'],
@@ -235,6 +248,7 @@ export const FOODS = {
   }),
   pumpkin: vegetable({ name: 'Zucca', short: 'zucca', aliases: ['zucca'], yield: 0.8, lasts: 14 }),
   onions: vegetable({
+    pieceGrams: 100,
     name: 'Cipolle',
     aliases: ['cipolle', 'cipolla'],
     yield: 0.85,
@@ -572,6 +586,7 @@ export const FOODS = {
     group: 'legumi',
   }),
   almonds: pantry({
+    pieceGrams: 1,
     name: 'Mandorle',
     short: 'mandorle',
     aliases: ['mandorle'],
@@ -579,6 +594,7 @@ export const FOODS = {
     group: 'frutta secca',
   }),
   walnuts: pantry({
+    pieceGrams: 5,
     name: 'Noci',
     short: 'noci',
     aliases: ['noci', 'gherigli di noce'],

@@ -6,14 +6,14 @@
  * `{ kind: 'note' | 'free' | 'out', text, items: [] }`.
  */
 import { formatNumber, parseNumber } from '../utils/numbers.js';
-import { normalizeText } from '../utils/text.js';
+import { capitalize, listText, normalizeText } from '../utils/text.js';
 import { createFood, dietName, getFood, matchFood } from './foods.js';
 
 const LABEL =
   /^((?:pre|post)[\s-]*(?:palestra|allenamento|workout)|ore\s*\d{1,2}[:.]\d{2})\s*:\s*/i;
 const HOUR_LABEL = /^ore/i;
 const QUANTITY =
-  /^(?:(.*?)\s+con\s+)?(\d+(?:[.,]\d+)?|un[oa]?)\s*(kg|grammi|gr|g|ml|cl|litri|litro|l)?\.?\s+(?:di\s+)?(.+)$/i;
+  /^(?:(.*?)\s+con\s+)?(\d+(?:[.,]\d+)?|un[oa]?)\s*(kg|grammi|gr|g|ml|cl|litri|litro|l|cucchiaini?o?|cucchiai?o?)?\.?\s+(?:di\s+)?(.+)$/i;
 /** "petto di pollo 200 g", con la quantità in fondo. */
 const LAST_QUANTITY =
   /^(\D.*?)[\s:(]+(\d+(?:[.,]\d+)?)\s*(kg|grammi|gr|g|ml|cl|litri|litro|l)\.?\)?$/i;
@@ -28,6 +28,11 @@ const UNITS = {
   l: ['ml', 1000],
   litro: ['ml', 1000],
   litri: ['ml', 1000],
+  // Misure indicative, ma per la spesa bastano.
+  cucchiaio: ['g', 10],
+  cucchiai: ['g', 10],
+  cucchiaino: ['g', 5],
+  cucchiaini: ['g', 5],
 };
 
 /** Un "+", un ";" oppure una virgola o una "e" prima di un numero: "90 g pasta e 2 uova". */
@@ -68,8 +73,8 @@ function convertAmount(food, count, unit, grams) {
     return { amount: Math.max(0.5, Math.round(pieces * 2) / 2), grams: count };
   }
   if (unit) return { amount: count };
-  // "1 zucchina": per gli alimenti che si pesano serve il peso, altrimenti la quantità è libera.
-  return { amount: grams };
+  // "1 zucchina": senza peso si usa quello di un pezzo; se non si conosce, la quantità è libera.
+  return { amount: grams ?? (food.pieceGrams ? food.pieceGrams * count : null) };
 }
 
 function createItem(match, count, unit, grams) {
@@ -93,7 +98,15 @@ function readItem(text, countText, unitText) {
     : { name, unit: unit || 'pz', amount: count };
 }
 
-function parseQuantity(part) {
+/** "½", "mezza" -> 0,5; "2-3 noci" -> 3; "n. 2 uova" -> 2 */
+const simplifyNumbers = (text) =>
+  text
+    .replace(/½|\b1\/2\b|\bmezz[oa]\b/gi, '0,5')
+    .replace(/^(\d+)\s*[-–]\s*(\d+)/, '$2')
+    .replace(/^n[.°]\s*(?=\d)/i, '');
+
+function parseQuantity(source) {
+  const part = simplifyNumbers(source);
   const [, dish, count, unit, name] = part.match(QUANTITY) || [];
   if (name) return { dish, item: readItem(name, count, unit) };
   const [, lastName, lastCount, lastUnit] = part.match(LAST_QUANTITY) || [];
@@ -124,6 +137,12 @@ export function parseMeal(source) {
   const isUseful = label && !HOUR_LABEL.test(label);
   return { ...(isUseful && { label }), ...(dish && { dish }), items };
 }
+
+/** Gli alimenti che si pesano ma sono scritti senza peso, come "una fetta di pane". */
+export const unweighedNames = (meal) =>
+  (meal?.items || [])
+    .filter((item) => item.food && item.amount == null && item.how)
+    .map((item) => dietName(getFood(item.food)));
 
 export const unknownNames = (meal) =>
   (meal?.items || []).filter((item) => !item.food).map((item) => item.name);
@@ -173,9 +192,8 @@ export function mealTitle(meal) {
   }
   const names = [...new Set(meal.items.map((item) => getFood(item.food).short).filter(Boolean))];
   if (!names.length) return meal.dish || itemText(meal.items[0]);
-  const shown = names.slice(0, 3).map((name) => name.toLowerCase());
-  const list = shown.length > 1 ? `${shown.slice(0, -1).join(', ')} e ${shown.at(-1)}` : shown[0];
-  return meal.dish ? `${meal.dish} con ${list}` : list.charAt(0).toUpperCase() + list.slice(1);
+  const list = listText(names.slice(0, 3).map((name) => name.toLowerCase()));
+  return meal.dish ? `${meal.dish} con ${list}` : capitalize(list);
 }
 
 /** "SGARRO LIBERO" -> "Sgarro libero" */

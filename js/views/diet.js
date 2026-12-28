@@ -228,7 +228,7 @@ function askReminders() {
   }
   askSheet({
     title: 'Promemoria nel calendario',
-    text: `${countText(reminders.length, 'avviso', 'avvisi')} fino al ${fullDate(state.diet.end)}: spesa alle 10, uova e spuntino alle 18, scongelare alle 21. Se cambi la dieta vanno tolti a mano, quindi conviene metterli in un calendario a parte.`,
+    text: `${countText(reminders.length, 'avviso', 'avvisi')} fino al ${fullDate(state.diet.end)}: spesa alle 10, scongelare, uova e spuntino alle 18. Se cambi la dieta vanno tolti a mano, quindi conviene metterli in un calendario a parte.`,
     actions: [
       {
         label: 'Crea il file per il calendario',

@@ -130,6 +130,7 @@ export function simulateWeek(food, uses, lots, monday) {
     uses,
     need,
     atHome: Math.min(need, before),
+    stock: before,
     bought,
     missing,
     purchase,

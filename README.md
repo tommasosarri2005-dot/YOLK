@@ -9,6 +9,7 @@ Funziona senza rete e senza account. I dati restano sul telefono.
 - **Oggi**: il pasto di adesso con le quantità, come cucinarlo perché sia pronto tutto insieme, cosa scongelare o cuocere in anticipo, acqua, fuori programma, com'è andata.
 - **Settimana**: un pasto si può cambiare, scambiare, ripetere, saltare o segnare come "mangio fuori"; una giornata intera si scambia con un'altra. Il menu si manda a chi cucina.
 - **Spesa**: una lista per settimana, in confezioni vere, con il costo. Quello che dura non torna in lista finché non è finito. «In casa» dice cosa c'è e cosa usare prima.
+- **Peso**: la pesata del mattino, la media di 7 giorni, il grafico, l'obiettivo. Può essere in comune con IRON.
 - **Dieta**: andamento, valori, sostituzioni equivalenti, pause, settimane alternate, promemoria nel calendario, importazione ed esportazione.
 
 ## Mettere una dieta
@@ -42,6 +43,7 @@ Non c'è compilazione: i file pubblicati sono quelli del repository.
 | `js/views` | Le schermate |
 | `js/ui` | Pezzi comuni: finestra dal basso, navigazione, moduli |
 | `js/device` | Condivisione, file, funzionamento senza rete |
+| `js/stormo` | Il peso in comune con IRON: cartella identica nelle due app |
 | `docs/dati.md` | Formato dei dati salvati |
 
 Le dipendenze vanno in una direzione sola: `views` → `ui`, `device` → `domain` → `state`, `data`.

@@ -1,10 +1,12 @@
 /** Le parole della lista della spesa: note sotto i prodotti e lista da mandare. */
 import { AISLES } from '../data/foods.js';
+import { slotOrigin } from '../data/slots.js';
 import { storagePlan } from '../domain/kitchen.js';
 import { countOrWeight, weightText } from '../domain/foods.js';
 import { purchaseShort } from '../domain/packs.js';
 import { extrasOf, isAtHome, isToBuy } from '../domain/shopping.js';
 import { state } from '../state.js';
+import { weekdayName } from '../utils/dates.js';
 import { sum } from '../utils/numbers.js';
 import { weekRangeText } from './week-nav.js';
 
@@ -26,13 +28,25 @@ const freezerText = (row) => {
   )} da congelare`;
 };
 
+/** "avanza dal pranzo di lunedì"; vuoto se non dipende da un pasto non mangiato. */
+export function leftoverText({ uneaten = [] }) {
+  if (!uneaten.length) return '';
+  if (uneaten.length > 1) return `avanza da ${uneaten.length} pasti non mangiati`;
+  const [{ date, slot }] = uneaten;
+  return `avanza ${slotOrigin(slot)} di ${weekdayName(date).toLowerCase()}`;
+}
+
 /** La riga piccola sotto il nome del prodotto. */
 export function noteText(row) {
   if (row.bought && !row.uses.length) return 'non serve più in questa settimana';
   if (row.bought && row.missing > 0) return 'ne serve ancora: hai cambiato i pasti';
   const isPacked = row.purchase?.packs.length > 0;
+  const leftover = leftoverText(row);
   const notes = [
-    isPacked && row.atHome > 0 && `ne hai ancora ${countOrWeight(row.food, row.atHome)}`,
+    (isPacked || leftover) &&
+      row.atHome > 0 &&
+      `ne hai ancora ${countOrWeight(row.food, row.atHome)}`,
+    leftover,
     durationText(row),
     freezerText(row),
     row.wasted > 0 && `ne avanza ${countOrWeight(row.food, row.wasted)}`,

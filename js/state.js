@@ -18,6 +18,7 @@ export function createEmptyState() {
     eaten: {},
     diary: {},
     water: {},
+    weights: {},
     savedMeals: [],
     cooking: {},
     bought: {},
@@ -75,6 +76,7 @@ const VALID_ENTRIES = {
   eaten: (list) => Array.isArray(list) && list.every(({ meal }) => isMeal(meal)),
   diary: isObject,
   water: Number.isFinite,
+  weights: Number.isFinite,
   bought: isObject,
   stock: isObject,
   counts: isObject,
@@ -120,6 +122,13 @@ export function onSaveError(handler) {
   handleSaveError = handler;
 }
 
+let handleSave = () => {};
+
+/** Chiamato dopo ogni salvataggio: serve a chi tiene una copia dei dati altrove. */
+export function onSave(handler) {
+  handleSave = handler;
+}
+
 export function save() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -128,4 +137,5 @@ export function save() {
     if (!saveFailed) handleSaveError();
     saveFailed = true;
   }
+  handleSave();
 }

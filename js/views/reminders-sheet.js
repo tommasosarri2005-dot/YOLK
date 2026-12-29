@@ -1,7 +1,12 @@
 /** Scegliere gli avvisi da mettere nel calendario del telefono. */
 import { FAILED, shareFile } from '../device/share-file.js';
 import { ICONS } from '../data/icons.js';
-import { createCalendarFile, REMINDER_KINDS, upcomingReminders } from '../domain/reminders.js';
+import {
+  createCalendarFile,
+  REMINDER_KINDS,
+  upcomingReminders,
+  weighInHour,
+} from '../domain/reminders.js';
 import { state } from '../state.js';
 import { $, onClick } from '../ui/dom.js';
 import { closeSheet, openSheet } from '../ui/sheet.js';
@@ -20,6 +25,7 @@ const kindHtml = ({ id, name }) => `
 function detailOf(id) {
   const { shopHour, prepHour } = state.settings;
   if (id === 'shop') return `Alle ${hourText(shopHour)}`;
+  if (id === 'weight') return `Alle ${hourText(weighInHour())}, prima di colazione`;
   return id === 'prep' ? `Alle ${hourText(prepHour)}` : 'All’orario scritto nelle impostazioni';
 }
 

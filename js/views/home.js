@@ -19,6 +19,7 @@ import { dayValues } from '../domain/nutrition.js';
 import { pantry } from '../domain/pantry.js';
 import { completeDays, mealTotals, streak } from '../domain/progress.js';
 import { avoidedInDiet } from '../domain/swaps.js';
+import { needsWeighIn } from '../domain/weight.js';
 import { save, state } from '../state.js';
 import { onClick } from '../ui/dom.js';
 import { openTab, render, showPage } from '../ui/router.js';
@@ -37,6 +38,7 @@ import { exportBackup, openSettings } from './settings.js';
 import { showShoppingWeek } from './shopping.js';
 import { bindTasks, tasksHtml } from './task-list.js';
 import { openValues } from './values-sheet.js';
+import { openWeighIn } from './weight-sheet.js';
 import { bindWelcome, welcomeHtml } from './welcome.js';
 
 /* ---------- Avvisi ---------- */
@@ -162,6 +164,11 @@ function cookingBannerHtml() {
   return `<button class="card banner" data-cook-running>${ICONS.flame}<span>In cottura: <b>${escapeHtml(title)}</b></span>${ICONS.chevronRight}</button>`;
 }
 
+const weighInBannerHtml = (date) =>
+  needsWeighIn(date)
+    ? `<button class="card banner" id="weigh-in">${ICONS.scale}<span><b>Pesati</b> prima di fare colazione</span>${ICONS.chevronRight}</button>`
+    : '';
+
 /** Quello che scade a giorni e nessun pasto previsto userà. */
 function urgentHtml() {
   const rows = pantry().filter(({ isUrgent }) => isUrgent);
@@ -225,6 +232,7 @@ function renderHome() {
     ${mainHeaderHtml(capitalize(longDate(date)), settingsButton)}
     ${installHintHtml()}
     ${backupReminderHtml()}
+    ${weighInBannerHtml(date)}
     ${cookingBannerHtml()}
     ${phase === 'none' ? welcomeHtml() : PHASES[phase](date)}`);
 
@@ -236,6 +244,7 @@ function renderHome() {
   onClick('[data-cook]', ({ dataset }) => openCooking(mealOf(date, dataset.cook)));
   onClick('[data-cook-running]', openRunning);
   onClick('[data-end-pause]', () => changeWithUndo('Si riparte', () => endPauseNow(date)));
+  onClick('#weigh-in', () => openWeighIn(date));
   onClick('#open-values', () => openValues(date));
   bindDayExtras(date);
   onClick('[data-finish]', ({ dataset }) => {

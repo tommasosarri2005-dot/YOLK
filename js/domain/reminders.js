@@ -5,6 +5,7 @@
 import { slotName } from '../data/slots.js';
 import { state } from '../state.js';
 import { addDays, today } from '../utils/dates.js';
+import { isInDiet } from './calendar.js';
 import { tasksOf } from './kitchen.js';
 import { mealTitle, mealToText } from './meal-text.js';
 import { canBeDone, mealsOf, mealTime } from './meals.js';
@@ -13,6 +14,7 @@ import { canBeDone, mealsOf, mealTime } from './meals.js';
 export const REMINDER_KINDS = [
   { id: 'shop', name: 'Giorno della spesa', tasks: ['shop'] },
   { id: 'prep', name: 'Scongelare, uova e spuntino', tasks: ['thaw', 'eggs', 'night'] },
+  { id: 'weight', name: 'Pesata del mattino', tasks: [] },
   { id: 'meals', name: 'Ogni pasto', tasks: [] },
 ];
 const MAX_LINE_BYTES = 74;
@@ -76,6 +78,17 @@ function taskReminders(date, kinds) {
     }));
 }
 
+/** Un quarto d'ora prima di colazione. */
+export const weighInHour = () => mealTime('breakfast') - 0.25;
+
+const weightReminder = (date) => ({
+  date,
+  id: 'weight',
+  title: 'Pesati',
+  detail: 'Prima di colazione',
+  hour: weighInHour(),
+});
+
 const mealReminders = (date) =>
   mealsOf(date)
     .filter(({ meal }) => canBeDone(meal))
@@ -95,6 +108,7 @@ export function upcomingReminders(kinds = ['shop', 'prep']) {
   let date = today() > beforeStart ? today() : beforeStart;
   for (; date <= state.diet.end; date = addDays(date, 1)) {
     reminders.push(...taskReminders(date, kinds));
+    if (kinds.includes('weight') && isInDiet(date)) reminders.push(weightReminder(date));
     if (kinds.includes('meals')) reminders.push(...mealReminders(date));
   }
   return reminders;

@@ -1,9 +1,12 @@
 /** Mostrate nelle Impostazioni. Il numero deve essere lo stesso di `sw.js`. */
-export const APP_VERSION = 7;
-export const APP_DATE = '2026-12-28';
+export const APP_VERSION = 8;
+export const APP_DATE = '2026-12-29';
 
 /** Chiave dei dati nel localStorage. Cambiarla vuol dire perdere i dati salvati. */
 export const STORAGE_KEY = 'yolk-v1';
+
+/** Il collegamento con IRON, tenuto fuori dai dati perché contiene una chiave. */
+export const LINK_KEY = 'yolk-link';
 
 export const SECOND_MS = 1000;
 export const MINUTE_MS = 60 * SECOND_MS;
@@ -23,6 +26,8 @@ export const DEFAULT_SETTINGS = {
   prepHour: 18,
   countsWater: true,
   waterGoal: 8,
+  weightGoal: 0,
+  asksWeight: true,
   aisles: [],
   times: {},
 };

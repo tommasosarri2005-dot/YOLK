@@ -1,0 +1,86 @@
+/* Peso: numeri, grafico e pasti da chiarire */
+
+.weight-stats {
+  margin-top: 10px;
+}
+.weight-stats button {
+  text-align: left;
+}
+.weight-stats b {
+  font-size: 24px;
+}
+.weight-stats + .notice-line {
+  margin-top: 10px;
+}
+.weight-chart {
+  padding: 14px 10px 14px 8px;
+}
+.weight-chart svg {
+  display: block;
+  width: 100%;
+}
+.weight-chart text {
+  font-size: 11px;
+  fill: var(--text-muted);
+}
+.weight-chart p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 8px 8px 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.weight-chart i {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  margin-left: 6px;
+  background: var(--yolk);
+}
+.weight-chart i.is-dot {
+  width: 7px;
+  height: 7px;
+  margin-left: 0;
+  border-radius: 50%;
+  background: #6f6f7a;
+}
+.weight-chart i.is-goal {
+  background: repeating-linear-gradient(90deg, var(--accent) 0 4px, transparent 4px 7px);
+}
+.chart-grid {
+  stroke: var(--line);
+}
+.chart-dot {
+  fill: #6f6f7a;
+}
+.chart-line {
+  fill: none;
+  stroke: var(--yolk);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chart-goal {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+}
+.weight-weeks em {
+  margin: 0;
+  color: inherit;
+}
+.weight-weeks em.is-good {
+  color: var(--yolk);
+}
+.forgotten {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.forgotten .segmented {
+  margin-top: 8px;
+}
+.shop-summary + .banner {
+  margin-top: 10px;
+}

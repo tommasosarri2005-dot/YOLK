@@ -36,7 +36,15 @@ import {
 import { formatMoney } from '../utils/numbers.js';
 import { countText, escapeHtml } from '../utils/text.js';
 import { openFood } from './food-sheet.js';
-import { atHomeRows, groupByAisle, listAsText, noteText, quantityText } from './shopping-text.js';
+import { bindForgotten, forgottenHtml } from './forgotten-sheet.js';
+import {
+  atHomeRows,
+  groupByAisle,
+  leftoverText,
+  listAsText,
+  noteText,
+  quantityText,
+} from './shopping-text.js';
 import { storageHtml } from './storage-tips.js';
 
 /* ---------- Riepilogo ---------- */
@@ -103,7 +111,8 @@ function atHomeHtml(rows) {
   if (!items.length) return '';
   const lines = items.map((row) => {
     const left = row.left ? `dopo ne resta ${countOrWeight(row.food, row.left)}` : 'poi è finito';
-    const text = row.need ? `ne usi ${countOrWeight(row.food, row.need)}, ${left}` : 'a piacere';
+    const uses = row.need ? `ne usi ${countOrWeight(row.food, row.need)}, ${left}` : 'a piacere';
+    const text = [uses, leftoverText(row)].filter(Boolean).join(' · ');
     return `
       <button class="row row-body" data-food="${row.food.id}">
         <span class="row-text"><b>${escapeHtml(row.food.name)}</b><span>${text}</span></span>
@@ -175,6 +184,7 @@ export function shoppingListHtml(monday) {
   const hasMissing = progress.bought < progress.total;
   return `
     ${summaryHtml(monday, rows, progress)}
+    ${hasMissing ? forgottenHtml(monday) : ''}
     ${progress.bought ? `<button class="text-button" id="toggle-bought">${hidesBought ? 'Mostra anche i presi' : 'Nascondi i presi'}</button>` : ''}
     ${groupsHtml(monday, shown)}
     ${extrasHtml(monday, shownExtras)}
@@ -200,6 +210,7 @@ export function bindShoppingList(monday) {
     save();
     render();
   });
+  bindForgotten(monday);
   bindExtras(monday);
 }
 

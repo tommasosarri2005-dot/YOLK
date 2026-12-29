@@ -11,7 +11,9 @@ import {
   isChanged,
   isMealDone,
   mealOf,
+  OUT_MEAL,
   restoreMeal,
+  SKIPPED_MEAL,
   swapDates,
   swapMeals,
   templateMeal,
@@ -32,9 +34,6 @@ import { kcalDifference, mealValuesText } from './amounts.js';
 import { openCooking } from './cook-sheet.js';
 import { ingredientParts } from './ingredients.js';
 import { openMealEditor } from './meal-editor.js';
-
-const OUT_MEAL = { kind: 'out', text: 'Fuori casa', items: [] };
-const SKIPPED_MEAL = { kind: 'skip', text: 'Saltato', items: [] };
 
 /* ---------- Il pasto ---------- */
 

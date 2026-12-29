@@ -1,11 +1,11 @@
 /**
- * Decide quale delle quattro schermate si vede.
+ * Decide quale delle schermate si vede.
  * Le schermate si registrano qui, così nessuna deve conoscere le altre.
  */
 import { $, $$, markActive } from './dom.js';
 import { dismissAction } from './toast.js';
 
-const TAB_ORDER = ['home', 'week', 'shopping', 'diet'];
+const TAB_ORDER = ['home', 'week', 'shopping', 'weight', 'diet'];
 
 /** @type {Object<string, {render: Function, reset?: Function, goBack?: () => boolean}>} */
 const views = {};

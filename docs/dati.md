@@ -16,6 +16,7 @@ Le date sono testo `AAAA-MM-GG`. La giornata cambia alle 4 del mattino, così lo
 | `eaten` | Fuori programma: `{ data: [{ id, text, meal }] }` |
 | `diary` | Com'è andata: `{ data: { hunger, energy, note } }`, da 1 a 5 |
 | `water` | Bicchieri d'acqua: `{ data: 6 }` |
+| `weights` | Pesate: `{ data: kg }`, una al giorno |
 | `savedMeals` | Pasti salvati: `[{ id, name, meal }]` |
 | `bought` | Spesa fatta: `{ lunedì: { chicken: { amount, label, cost } } }` |
 | `stock` | Scorte contate prima della prima settimana: `{ chicken: { monday, amount } }` |
@@ -25,7 +26,7 @@ Le date sono testo `AAAA-MM-GG`. La giornata cambia alle 4 del mattino, così lo
 | `extras` | Aggiunte alla lista: `[{ id, week, name, isDone }]` |
 | `foods` | Alimenti nuovi e modifiche al catalogo `js/data/foods.js` |
 | `avoided` | Alimenti che non si mangiano: `["cod"]` |
-| `settings` | Giorno e ora della spesa, orari dei pasti, acqua, ordine dei reparti, ultimo backup |
+| `settings` | Giorno e ora della spesa, orari dei pasti, acqua, peso obiettivo (`weightGoal`, 0 se non c'è), ordine dei reparti, ultimo backup |
 
 In `counts`, `slots` sono i pasti di quel giorno già mangiati al momento del conto e `bought` quanto era già stato comprato: così dopo si aggiunge e si toglie solo quello che è successo dopo.
 
@@ -72,3 +73,9 @@ I pasti senza quantità hanno `kind` (`note`, `free` per lo sgarro, `out` per "f
 ## Backup
 
 Il file esportato contiene gli stessi campi più `app`, `version` e `at`. I dati di versioni vecchie si completano da soli all'apertura.
+
+## Il peso in comune tra IRON e YOLK
+
+Due app della schermata Home non possono leggere i dati l'una dell'altra. Il punto d'incontro è `peso.json` in un repository **privato** di GitHub, con `{ count, days: { data: kg }, goal }`. Il codice è in `js/stormo`, identico nelle due app: se si cambia in una va copiato nell'altra, insieme a `tests/stormo.test.js`.
+
+Repository, chiave e ultima versione concordata stanno nel `localStorage` con la chiave `yolk-link`, fuori dai dati: così la chiave non finisce nei backup. Confrontando la versione concordata con le due copie si capisce chi ha cambiato cosa. Chi perde i dati o ripristina un backup vecchio non cancella le pesate dell'altra app.

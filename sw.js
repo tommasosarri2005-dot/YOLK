@@ -7,7 +7,7 @@
  * A ogni pubblicazione va aumentato VERSION, qui e in js/config.js. Se si aggiunge un file va messo nell'elenco
  * (lo controlla `npm test`).
  */
-const VERSION = 7;
+const VERSION = 8;
 const CACHE_NAME = `yolk-v${VERSION}`;
 const PAGE = './index.html';
 
@@ -27,6 +27,7 @@ const FILES = [
   './css/rows.css',
   './css/shopping.css',
   './css/week.css',
+  './css/weight.css',
   './js/config.js',
   './js/data/cooking.js',
   './js/data/example-diet.js',
@@ -49,6 +50,7 @@ const FILES = [
   './js/domain/diets.js',
   './js/domain/foods.js',
   './js/domain/kitchen.js',
+  './js/domain/leftovers.js',
   './js/domain/meal-text.js',
   './js/domain/meals.js',
   './js/domain/menu-text.js',
@@ -62,8 +64,13 @@ const FILES = [
   './js/domain/shopping.js',
   './js/domain/stock.js',
   './js/domain/swaps.js',
+  './js/domain/weight.js',
   './js/main.js',
   './js/state.js',
+  './js/stormo/link-sheet.js',
+  './js/stormo/shared-file.js',
+  './js/stormo/weight-link.js',
+  './js/stormo/weight-merge.js',
   './js/ui/check.js',
   './js/ui/dom.js',
   './js/ui/form.js',
@@ -72,6 +79,7 @@ const FILES = [
   './js/ui/toast.js',
   './js/ui/undo.js',
   './js/ui/viewport.js',
+  './js/ui/weight-chart.js',
   './js/utils/dates.js',
   './js/utils/numbers.js',
   './js/utils/objects.js',
@@ -85,6 +93,7 @@ const FILES = [
   './js/views/food-forms.js',
   './js/views/food-sheet.js',
   './js/views/foods-page.js',
+  './js/views/forgotten-sheet.js',
   './js/views/guide-sheet.js',
   './js/views/header.js',
   './js/views/home.js',
@@ -109,6 +118,8 @@ const FILES = [
   './js/views/values-sheet.js',
   './js/views/week-nav.js',
   './js/views/week.js',
+  './js/views/weight-sheet.js',
+  './js/views/weight.js',
   './js/views/welcome.js',
 ];
 

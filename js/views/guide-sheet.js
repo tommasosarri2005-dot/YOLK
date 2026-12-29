@@ -31,6 +31,14 @@ const TOPICS = [
     'Se la dieta alterna più settimane, aggiungile da «Dieta» oppure scrivi SETTIMANA A e SETTIMANA B nel testo da caricare.',
   ],
   [
+    'Il peso',
+    'Pesati al mattino, prima di colazione. Il numero di un giorno balla per acqua e sale: guarda la media di 7 giorni.',
+  ],
+  [
+    'Pasti saltati',
+    'Segna «Lo salto» e quello che avanza accorcia la spesa dopo. Prima di farla, la lista chiede dei pasti rimasti senza spunta.',
+  ],
+  [
     'Dopo mezzanotte',
     'La giornata finisce alle 4: lo spuntino di mezzanotte resta nel giorno giusto.',
   ],

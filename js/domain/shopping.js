@@ -5,6 +5,7 @@ import { tidy } from '../utils/numbers.js';
 import { createId, setEntry } from '../utils/objects.js';
 import { dietWeeks } from './calendar.js';
 import { getFood } from './foods.js';
+import { uneatenFoods } from './leftovers.js';
 import { planPurchase, purchaseShort, toNet } from './packs.js';
 import { purchaseCost } from './prices.js';
 import { simulateWeek, totalOf, weekNeeds } from './stock.js';
@@ -63,7 +64,20 @@ export function shoppingLists() {
   return lists;
 }
 
-export const shoppingList = (monday) => shoppingLists().get(monday) || [];
+/**
+ * Aggiunge alle righe i pasti non mangiati (`uneaten`) grazie a cui se ne compra di meno. Se ce
+ * n'era abbastanza comunque, come per l'olio, non c'è niente da spiegare.
+ */
+function explainLeftovers(rows, monday) {
+  const foods = uneatenFoods(monday);
+  return rows.map((row) => {
+    const uneaten = foods.get(row.food.id) || [];
+    const hadEnough = row.stock - totalOf(uneaten) >= row.need;
+    return { ...row, uneaten: row.atHome > 0 && !hadEnough ? uneaten : [] };
+  });
+}
+
+export const shoppingList = (monday) => explainLeftovers(shoppingLists().get(monday) || [], monday);
 
 /** Un alimento "a piacere" non ha quantità: resta in lista finché non si spunta. */
 const isFree = (row) => row.need === 0 && row.uses.some(({ amount }) => amount == null);

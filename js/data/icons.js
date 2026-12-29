@@ -3,6 +3,9 @@ const outline = (shapes, width = 2) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes}</svg>`;
 
 export const ICONS = {
+  scale: outline(
+    '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M7.5 11.5a4.5 4.5 0 019 0zM12 11.5l1.4-2"/>',
+  ),
   check: outline('<path d="M5 12.5l4.5 4.5L19 7"/>', 3),
   close: outline('<path d="M6 6l12 12M18 6L6 18"/>', 2.4),
   plus: outline('<path d="M12 5v14M5 12h14"/>', 2.6),

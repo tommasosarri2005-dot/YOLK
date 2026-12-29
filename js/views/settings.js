@@ -4,6 +4,7 @@ import { CANCELLED, SHARED, shareFile } from '../device/share-file.js';
 import { COPIED, copyText } from '../device/share-text.js';
 import { createBackup, eraseEverything, markBackupDone, restoreBackup } from '../domain/backup.js';
 import { save, state } from '../state.js';
+import { disconnect, forgetAgreement } from '../stormo/weight-link.js';
 import { $, onClick } from '../ui/dom.js';
 import { selectHtml, switchHtml } from '../ui/form.js';
 import { openTab, render } from '../ui/router.js';
@@ -33,6 +34,7 @@ export function openSettings() {
       ${linkHtml('open-guide', 'Come funziona')}
     </div>
     ${switchHtml('water-switch', 'Conta i bicchieri d’acqua', state.settings.countsWater)}
+    ${switchHtml('weight-switch', 'Ricordami la pesata al mattino', state.settings.asksWeight)}
     <div class="section-title">Backup</div>
     <button class="button" id="backup-export">Esporta backup</button>
     <button class="button" id="backup-import">Importa backup</button>
@@ -49,17 +51,20 @@ export function openSettings() {
   onClick('#open-times', openTimes);
   onClick('#open-aisles', openAisles);
   onClick('#open-guide', openGuide);
-  onClick('#water-switch', (element) => {
-    state.settings.countsWater = !state.settings.countsWater;
-    save();
-    element.classList.toggle('is-active', state.settings.countsWater);
-    element.setAttribute('aria-checked', state.settings.countsWater);
-    render();
-  });
+  onClick('#water-switch', (element) => toggleSetting('countsWater', element));
+  onClick('#weight-switch', (element) => toggleSetting('asksWeight', element));
   onClick('#backup-export', exportBackup);
   onClick('#backup-import', () => $('#backup-file').click());
   $('#backup-file').onchange = (event) => importBackup(event.target.files[0]);
   onClick('#erase-all', askToErase);
+}
+
+function toggleSetting(key, element) {
+  state.settings[key] = !state.settings[key];
+  save();
+  element.classList.toggle('is-active', state.settings[key]);
+  element.setAttribute('aria-checked', state.settings[key]);
+  render();
 }
 
 export async function exportBackup() {
@@ -82,6 +87,7 @@ async function importBackup(file) {
   if (!file) return;
   try {
     restoreBackup(await file.text(), () => openTab('home'));
+    forgetAgreement();
     closeSheet();
     toast('Backup importato');
   } catch {
@@ -93,12 +99,14 @@ async function importBackup(file) {
 function askToErase() {
   askSheet({
     title: 'Cancellare tutto?',
-    text: 'Dieta, pasti spuntati, spesa e alimenti aggiunti verranno eliminati. Fai prima un backup.',
+    text: 'Dieta, pasti spuntati, spesa, pesate e alimenti aggiunti verranno eliminati. Fai prima un backup.',
     actions: [
       {
         label: 'Cancella tutto',
         style: 'is-danger',
         onClick: () => {
+          // Prima si scollega: cancellare qui non deve cancellare le pesate di IRON.
+          disconnect();
           eraseEverything();
           closeSheet();
           openTab('home');

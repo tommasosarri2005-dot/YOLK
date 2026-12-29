@@ -5,6 +5,9 @@ import { currentHour, mondayOf, today, weekdayIndex, weekDates } from '../utils/
 import { isSame, setEntry } from '../utils/objects.js';
 import { dietDates, isInDiet, rotationIndex } from './calendar.js';
 
+export const OUT_MEAL = { kind: 'out', text: 'Fuori casa', items: [] };
+export const SKIPPED_MEAL = { kind: 'skip', text: 'Saltato', items: [] };
+
 /* ---------- La settimana tipo ---------- */
 
 /** Dove sta, nella dieta, il giorno che si segue in quella data: conta anche i giorni scambiati. */

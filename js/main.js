@@ -7,6 +7,7 @@ import { onSave, onSaveError, save, state } from './state.js';
 import { showLinkStatus } from './stormo/link-sheet.js';
 import { noticeWeights, startWeightLink } from './stormo/weight-link.js';
 import { today } from './utils/dates.js';
+import { playIntro } from './ui/intro.js';
 import { registerViews, render } from './ui/router.js';
 import { isSheetOpen } from './ui/sheet.js';
 import { toast } from './ui/toast.js';
@@ -65,6 +66,7 @@ function protectStorage() {
 }
 
 watchViewport();
+const introEnd = playIntro();
 onSaveError(() => setTimeout(() => toast('Memoria piena: esporta un backup'), 50));
 save();
 protectStorage();
@@ -79,4 +81,4 @@ render();
 followClock();
 followCooking();
 linkWeight();
-registerServiceWorker(() => !isBusy() && !runningCooking());
+registerServiceWorker(() => !isBusy() && !runningCooking(), introEnd);

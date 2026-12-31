@@ -1,6 +1,6 @@
 /** Mostrate nelle Impostazioni. Il numero deve essere lo stesso di `sw.js`. */
-export const APP_VERSION = 8;
-export const APP_DATE = '2026-12-29';
+export const APP_VERSION = 9;
+export const APP_DATE = '2026-12-31';
 
 /** Chiave dei dati nel localStorage. Cambiarla vuol dire perdere i dati salvati. */
 export const STORAGE_KEY = 'yolk-v1';

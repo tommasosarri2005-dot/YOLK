@@ -44,6 +44,7 @@ Non c'è compilazione: i file pubblicati sono quelli del repository.
 | `js/ui` | Pezzi comuni: finestra dal basso, navigazione, moduli |
 | `js/device` | Condivisione, file, funzionamento senza rete |
 | `js/stormo` | Il peso in comune con IRON: cartella identica nelle due app |
+| `intro` | Il video di apertura, la sua prima immagine e l'uovo che vola nella Home |
 | `docs/dati.md` | Formato dei dati salvati |
 
 Le dipendenze vanno in una direzione sola: `views` → `ui`, `device` → `domain` → `state`, `data`.

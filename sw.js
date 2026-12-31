@@ -7,7 +7,7 @@
  * A ogni pubblicazione va aumentato VERSION, qui e in js/config.js. Se si aggiunge un file va messo nell'elenco
  * (lo controlla `npm test`).
  */
-const VERSION = 8;
+const VERSION = 9;
 const CACHE_NAME = `yolk-v${VERSION}`;
 const PAGE = './index.html';
 
@@ -17,12 +17,16 @@ const FILES = [
   './icons/icon-180.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './intro/egg.webp',
+  './intro/intro.mp4',
+  './intro/poster.jpg',
   './css/base.css',
   './css/components.css',
   './css/controls.css',
   './css/cook.css',
   './css/diet.css',
   './css/home.css',
+  './css/intro.css',
   './css/layout.css',
   './css/rows.css',
   './css/shopping.css',
@@ -66,6 +70,7 @@ const FILES = [
   './js/domain/swaps.js',
   './js/domain/weight.js',
   './js/main.js',
+  './js/opening-check.js',
   './js/state.js',
   './js/stormo/link-sheet.js',
   './js/stormo/shared-file.js',
@@ -74,6 +79,7 @@ const FILES = [
   './js/ui/check.js',
   './js/ui/dom.js',
   './js/ui/form.js',
+  './js/ui/intro.js',
   './js/ui/router.js',
   './js/ui/sheet.js',
   './js/ui/toast.js',
@@ -136,10 +142,29 @@ async function activate() {
   await self.clients.claim();
 }
 
+/** Safari chiede i video a pezzi ("Range") e vuole indietro proprio quel pezzo. */
+async function cutRange(response, range) {
+  const file = await response.blob();
+  const [, from, to] = /bytes=(\d*)-(\d*)/.exec(range) || [];
+  const start = from ? Number(from) : Math.max(0, file.size - Number(to));
+  const end = from && to ? Math.min(Number(to), file.size - 1) : file.size - 1;
+  return new Response(file.slice(start, end + 1), {
+    status: 206,
+    headers: {
+      'Content-Type': response.headers.get('Content-Type') || 'video/mp4',
+      'Content-Range': `bytes ${start}-${end}/${file.size}`,
+      'Content-Length': String(end - start + 1),
+      'Accept-Ranges': 'bytes',
+    },
+  });
+}
+
 async function respond(request) {
   const cache = await caches.open(CACHE_NAME);
   const isPage = request.mode === 'navigate';
   const saved = await cache.match(isPage ? PAGE : request, { ignoreSearch: true });
+  const range = request.headers.get('Range');
+  if (saved && range) return cutRange(saved, range);
   return saved || fetch(request);
 }
 

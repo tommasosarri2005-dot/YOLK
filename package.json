@@ -1,6 +1,6 @@
 {
   "name": "yolk",
-  "version": "8.0.0",
+  "version": "9.0.0",
   "private": true,
   "description": "Web app per seguire la dieta e fare la spesa, da aggiungere alla schermata Home dell'iPhone",
   "type": "module",

@@ -1,0 +1,58 @@
+/* Animazione di apertura */
+
+#intro {
+  display: none;
+}
+html.is-opening:not(.is-landing, .is-entering),
+html.is-opening:not(.is-landing, .is-entering) body {
+  background: #dbe9f3;
+}
+.is-opening #intro {
+  position: fixed;
+  inset: 0;
+  bottom: auto;
+  z-index: 100;
+  display: block;
+  height: var(--app-height, 100%);
+  overflow: hidden;
+  background: #dbe9f3 url(../intro/poster.jpg) center / cover;
+  transition: opacity 0.2s ease-out;
+}
+/* Dal nero della padella alla Home, mentre l'uovo vola al suo posto. */
+.is-opening.is-landing #intro {
+  background: none;
+  animation: uncover 0.26s ease-out;
+}
+@keyframes uncover {
+  from {
+    background-color: #0a0a0b;
+  }
+  to {
+    background-color: rgba(10, 10, 11, 0);
+  }
+}
+.is-opening.is-entering #intro {
+  opacity: 0;
+  pointer-events: none;
+}
+/* Finché vola quello vero, l'uovo disegnato non si vede. */
+.is-opening:not(.is-entering) .featured .egg {
+  opacity: 0;
+}
+#intro video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+}
+#intro video.is-visible {
+  opacity: 1;
+}
+.intro-egg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  transform-origin: 0 0;
+}
